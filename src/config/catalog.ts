@@ -134,7 +134,7 @@ export const divisions: Division[] = [
         id: "amazon-escala",
         name: "Escala",
         price: fromUsd(1500, "month"),
-        note: "Desde, u 8 % de la inversión · varios marketplaces",
+        note: "o 8 % de la inversión · varios marketplaces",
         features: [
           "Todo lo de Crecimiento",
           "México, EE. UU. y más marketplaces",
