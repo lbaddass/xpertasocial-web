@@ -2,19 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, MessageCircle, X } from "lucide-react";
+import { ArrowRight, Menu, MessageCircle, Moon, Sun, X } from "lucide-react";
+import { useTheme } from "next-themes";
 import { WhatsAppLink } from "./ContactLinks";
 import { Wordmark } from "./Wordmark";
 
 const nav = [
-  { href: "/#soluciones", label: "Soluciones" },
-  { href: "/#amazon-ads", label: "Amazon Ads" },
-  { href: "/#google-ads", label: "Google Ads" },
-  { href: "/#meta-ads", label: "Meta Ads" },
-  { href: "/diseno-paginas-web", label: "Sitios web y e-commerce" },
-  { href: "/#seo-geo-aeo", label: "SEO, GEO y AEO" },
-  { href: "/#sistemas", label: "Sistemas integrados" },
-  { href: "/#proceso", label: "Cómo trabajamos" },
+  { href: "/#servicios", label: "Servicios" },
+  { href: "/amazon-ads", label: "Amazon Ads" },
+  { href: "/google-ads", label: "Google Ads" },
+  { href: "/diseno-paginas-web", label: "Sitios web" },
+  { href: "/seo-geo-aeo", label: "SEO, GEO y AEO" },
+  { href: "/sistemas", label: "Sistemas integrados" },
+  { href: "/como-trabajamos", label: "Cómo trabajamos" },
   { href: "/#preguntas", label: "Preguntas frecuentes" },
   { href: "/aviso-de-privacidad", label: "Aviso de privacidad" },
 ];
@@ -22,6 +22,8 @@ const nav = [
 export function Header() {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { theme, setTheme } = useTheme();
+  const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
   const close = () => {
     setOpen(false);
     window.dispatchEvent(new Event("xsw:menu-closed"));
@@ -64,13 +66,14 @@ export function Header() {
           </ul>
         </nav>
         <div className="flex items-center gap-3">
+          <button type="button" onClick={toggleTheme} aria-label={theme === "light" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"} className="hidden h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-panel text-white transition hover:border-neonBlue/40 hover:text-neonBlue lg:inline-flex">{theme === "light" ? <Moon aria-hidden="true" size={17} /> : <Sun aria-hidden="true" size={17} />}</button>
           <WhatsAppLink placement="header" className="hidden min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm text-white/85 transition hover:border-neonLime hover:text-neonLime lg:inline-flex"><MessageCircle aria-hidden="true" size={16} />WhatsApp</WhatsAppLink>
           <Link href="/diagnostico" className="hidden min-h-11 items-center gap-2 rounded-full bg-neonBlue px-4 text-sm font-semibold text-black transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neonBlue lg:inline-flex">Agendar diagnóstico<ArrowRight aria-hidden="true" size={15} /></Link>
           <button ref={triggerRef} type="button" aria-expanded={open} aria-controls="menu-movil" aria-label={open ? "Cerrar menú" : "Abrir menú"} onClick={() => setOpen((value) => !value)} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neonBlue lg:hidden">{open ? <X aria-hidden="true" size={20} /> : <Menu aria-hidden="true" size={20} />}</button>
         </div>
       </div>
       {open && <div id="menu-movil" data-mobile-menu role="dialog" aria-modal="true" aria-label="Menú" className="fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-void px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
-        <div className="flex h-12 shrink-0 items-center justify-between"><Link href="/" aria-label="XpertaSocial, inicio" onClick={close} className="group"><Wordmark /></Link><button type="button" onClick={() => { close(); triggerRef.current?.focus(); }} aria-label="Cerrar menú" className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 text-white"><X aria-hidden="true" size={20} /></button></div>
+        <div className="flex h-12 shrink-0 items-center justify-between"><Link href="/" aria-label="XpertaSocial, inicio" onClick={close} className="group"><Wordmark /></Link><div className="flex items-center gap-2"><button type="button" onClick={toggleTheme} aria-label={theme === "light" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white">{theme === "light" ? <Moon aria-hidden="true" size={17} /> : <Sun aria-hidden="true" size={17} />}</button><button type="button" onClick={() => { close(); triggerRef.current?.focus(); }} aria-label="Cerrar menú" className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 text-white"><X aria-hidden="true" size={20} /></button></div></div>
         <nav aria-label="Menú móvil" className="mt-5 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <p className="mb-2 font-mono text-xs uppercase tracking-[0.2em] text-white/50">Explora XpertaSocial</p>
           <ul className="divide-y divide-white/10">{nav.map((item) => <li key={item.href}><Link href={item.href} onClick={close} className="flex min-h-12 items-center justify-between gap-4 py-3 text-base font-medium text-white/90 transition hover:text-neonBlue"><span>{item.label}</span><ArrowRight aria-hidden="true" size={16} className="shrink-0 text-white/40" /></Link></li>)}</ul>

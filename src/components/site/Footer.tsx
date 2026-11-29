@@ -6,11 +6,12 @@ import { PhoneLink, WhatsAppLink } from "./ContactLinks";
 import { Wordmark } from "./Wordmark";
 
 const services = [
-  { href: "/#amazon-ads", label: "Amazon Ads" },
-  { href: "/#google-ads", label: "Google Ads" },
+  { href: "/amazon-ads", label: "Amazon Ads" },
+  { href: "/google-ads", label: "Google Ads" },
   { href: "/diseno-paginas-web", label: "Diseño de páginas web" },
-  { href: "/#seo-geo-aeo", label: "SEO, GEO y AEO" },
-  { href: "/#sistemas", label: "Sistemas integrados" },
+  { href: "/seo-geo-aeo", label: "SEO, GEO y AEO" },
+  { href: "/sistemas", label: "Sistemas integrados" },
+  { href: "/como-trabajamos", label: "Cómo trabajamos" },
 ];
 
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {

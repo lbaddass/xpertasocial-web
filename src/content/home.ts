@@ -15,13 +15,13 @@ export const startHere = [
     situation: "Vendes en Amazon México o EE. UU. y tu publicidad gasta sin vender lo suficiente",
     solution: "Amazon Ads",
     detail: "Sponsored Products, Brands y Display",
-    href: "/#amazon-ads",
+    href: "/amazon-ads",
   },
   {
     situation: "Necesitas prospectos o ventas en semanas, no en meses",
     solution: "Google Ads",
     detail: "con medición de conversiones",
-    href: "/#google-ads",
+    href: "/google-ads",
   },
   {
     situation: "Tienes tráfico o anuncios, pero tu sitio no convierte o no existe",
@@ -33,13 +33,13 @@ export const startHere = [
     situation: "Quieres depender menos de la publicidad pagada y aparecer en Google y en respuestas de IA",
     solution: "SEO, GEO y AEO",
     detail: "posicionamiento acumulativo",
-    href: "/#seo-geo-aeo",
+    href: "/seo-geo-aeo",
   },
   {
     situation: "Quieres resolverlo todo de una vez",
     solution: "Sistemas integrados",
     detail: "un solo proyecto, un solo responsable",
-    href: "/#sistemas",
+    href: "/sistemas",
   },
 ];
 

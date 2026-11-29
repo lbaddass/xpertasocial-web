@@ -46,6 +46,57 @@
   [id] { scroll-margin-top: 5rem; }
 }
 
+/* Variante clara de la identidad. Mantiene la paleta y ajusta los acentos para contraste. */
+html.light .marketing-site {
+  color: #19231d;
+  background: #f4f5ef;
+}
+
+html.light .marketing-site .bg-void,
+html.light .marketing-site [class~="bg-void/95"] {
+  background-color: rgba(244, 245, 239, 0.96);
+}
+html.light .marketing-site .bg-panel,
+html.light .marketing-site [class~="bg-panel/80"],
+html.light .marketing-site [class~="bg-panel/85"],
+html.light .marketing-site [class~="bg-panel/90"] {
+  background-color: #fff;
+}
+html.light .marketing-site .bg-panel2,
+html.light .marketing-site .bg-elevated,
+html.light .marketing-site .bg-carbon {
+  background-color: #e9ece5;
+}
+html.light .marketing-site .text-white { color: #18231c; }
+html.light .marketing-site [class~="text-white/90"],
+html.light .marketing-site [class~="text-white/85"],
+html.light .marketing-site [class~="text-white/80"],
+html.light .marketing-site [class~="text-white/75"],
+html.light .marketing-site [class~="text-white/70"] { color: #26342b; }
+html.light .marketing-site [class~="text-white/65"],
+html.light .marketing-site [class~="text-white/60"],
+html.light .marketing-site [class~="text-white/55"],
+html.light .marketing-site [class~="text-white/50"] { color: #526057; }
+html.light .marketing-site [class~="text-white/45"],
+html.light .marketing-site [class~="text-white/40"],
+html.light .marketing-site [class~="text-white/30"] { color: #657269; }
+html.light .marketing-site .text-neonBlue { color: #006773; }
+html.light .marketing-site .text-neonLime { color: #526800; }
+html.light .marketing-site .text-neonPink { color: #9c168e; }
+html.light .marketing-site .text-neonAmber { color: #845000; }
+html.light .marketing-site [class~="border-white/5"],
+html.light .marketing-site [class~="border-white/10"],
+html.light .marketing-site [class~="border-white/15"],
+html.light .marketing-site [class~="border-white/20"] { border-color: rgba(26, 46, 34, 0.14); }
+html.light .marketing-site [class~="divide-white/5"] > :not([hidden]) ~ :not([hidden]),
+html.light .marketing-site [class~="divide-white/10"] > :not([hidden]) ~ :not([hidden]) { border-color: rgba(26, 46, 34, 0.12); }
+html.light .marketing-site [class~="bg-white/5"],
+html.light .marketing-site [class~="bg-white/[0.03]"],
+html.light .marketing-site [class~="bg-white/[0.02]"] { background-color: rgba(20, 43, 27, 0.035); }
+html.light .marketing-site .bg-grid {
+  background-image: linear-gradient(to right, rgba(44, 103, 73, 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(44, 103, 73, 0.035) 1px, transparent 1px);
+}
+
 /* ============================================================
    Grid background pattern
    ============================================================ */

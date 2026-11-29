@@ -283,8 +283,8 @@ export default function DisenoPaginasWebPage() {
         </div>
         <p className="mt-6 text-sm text-white/60">
           ¿También necesitas campañas? Revisa{" "}
-          <Link href="/#google-ads" className="font-semibold text-neonBlue underline-offset-4 hover:underline">Google Ads</Link> o un{" "}
-          <Link href="/#sistemas" className="font-semibold text-neonBlue underline-offset-4 hover:underline">sistema integrado</Link>.
+          <Link href="/google-ads" className="font-semibold text-neonBlue underline-offset-4 hover:underline">Google Ads</Link> o un{" "}
+          <Link href="/sistemas" className="font-semibold text-neonBlue underline-offset-4 hover:underline">sistema integrado</Link>.
         </p>
       </Section>
 

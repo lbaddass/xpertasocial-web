@@ -12,6 +12,17 @@ export const divisionUi: Record<Division["id"], { accent: Accent; solution: Solu
 };
 
 /** Enlace al formulario con la solución preseleccionada. */
-export function quoteHref(solution: Solution): string {
-  return `/diagnostico?solucion=${encodeURIComponent(solution)}`;
+export function quoteHref(solution: Solution, plan?: string): string {
+  const serviceId: Record<Solution, string> = {
+    "Sitio web o landing page": "web",
+    "Tienda en línea (Shopify o a medida)": "ecommerce",
+    "Google Ads": "google-ads",
+    "Amazon Ads": "amazon-ads",
+    "SEO, GEO y AEO": "seo",
+    "Sistema integrado (varias piezas)": "sistema",
+    "Aún no lo sé": "no-se",
+  };
+  const query = new URLSearchParams({ servicio: serviceId[solution] });
+  if (plan) query.set("plan", plan);
+  return `/diagnostico?${query.toString()}#formulario`;
 }
