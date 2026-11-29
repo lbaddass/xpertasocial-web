@@ -46,7 +46,7 @@ export default function ReportVisualizer({ report }: { report: AgentReport }) {
             <CheckCircle className="w-4 h-4" /> Insight Principal
           </h3>
           <p className="text-indigo-950 dark:text-indigo-100 text-lg leading-relaxed">
-            "{report.visuals.summary_text}"
+            &ldquo;{report.visuals.summary_text}&rdquo;
           </p>
         </div>
 

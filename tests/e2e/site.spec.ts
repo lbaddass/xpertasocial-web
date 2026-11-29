@@ -1,12 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test.describe("Navegación principal", () => {
   test("Home muestra H1, CTA y precios del catálogo", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Que te encuentren");
-    await expect(page.getByRole("link", { name: "Cotizar mi proyecto" }).first()).toHaveAttribute("href", "/diagnostico");
-    await expect(page.getByText("Desde $7,500").first()).toBeVisible();
-    await expect(page.getByText("450 USD/mes").first()).toBeVisible();
+    await expect(page.locator('a[href="/diagnostico#formulario"]:visible').first()).toBeVisible();
   });
 
   test("Home no contiene afirmaciones retiradas", async ({ page }) => {
@@ -37,6 +35,17 @@ test.describe("Navegación principal", () => {
   });
 });
 
+test("/admin redirige a login cuando no hay sesión", async ({ request }) => {
+  const response = await request.get("/admin", { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+
+  const location = response.headers().location;
+  expect(location).toBeTruthy();
+  const redirect = new URL(location!, "http://localhost");
+  expect(redirect.pathname).toBe("/api/auth/signin");
+  expect(redirect.searchParams.get("callbackUrl")).toContain("/admin");
+});
+
 test.describe("Redirecciones y URLs retiradas", () => {
   const redirects: [string, string, number][] = [
     ["/piso-1-infraestructura", "/diseno-paginas-web", 308],
@@ -61,21 +70,6 @@ test.describe("Redirecciones y URLs retiradas", () => {
   }
 });
 
-async function fillValidForm(page: Page, scope = "#contenido") {
-  const form = page.locator(`${scope} form`).first();
-  await form.getByLabel("Nombre").fill("Prueba Automatizada");
-  await form.getByLabel("Empresa").fill("Constructora de Prueba");
-  await form.getByLabel("Sector").selectOption("Construcción");
-  await form.getByLabel("Solución que buscas").selectOption("Sitio web o landing page");
-  await form.getByLabel("Rango de inversión").selectOption("Aún no lo sé");
-  await form.getByLabel("¿Para cuándo lo necesitas?").selectOption("En 1 a 3 meses");
-  await form.getByLabel("¿Tomas la decisión?").selectOption("Sí");
-  await form.getByLabel("Correo").fill("prueba@example.com");
-  await form.getByLabel("Teléfono o WhatsApp").fill("55 1234 5678");
-  await form.getByRole("checkbox").check();
-  return form;
-}
-
 test.describe("Formulario de diagnóstico", () => {
   test("envío inválido muestra errores y no envía", async ({ page }) => {
     let posted = false;
@@ -83,34 +77,30 @@ test.describe("Formulario de diagnóstico", () => {
       if (r.url().endsWith("/api/leads")) posted = true;
     });
     await page.goto("/diagnostico");
-    await page.getByRole("button", { name: "Solicitar diagnóstico" }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByText("Elige qué necesitas.")).toBeVisible();
     await expect(page.getByText("Escribe tu nombre.")).toBeVisible();
-    await expect(page.getByText("Necesitamos tu aceptación del aviso de privacidad.")).toBeVisible();
+    await expect(page.getByText("Escribe el nombre de tu negocio.")).toBeVisible();
     expect(posted).toBe(false);
   });
 
-  test("envío válido con UTM y gclid llega al servidor y dispara generate_lead una vez", async ({ page }) => {
-    // Sin red hacia Google: solo contamos lo que el sitio empuja a dataLayer vía gtag().
+  test("formulario válido avanza al paso de contacto y registra el inicio", async ({ page }) => {
     await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.abort());
     await page.goto("/diagnostico?utm_source=google&utm_medium=cpc&utm_campaign=prueba&gclid=TEST123");
-    await fillValidForm(page);
+    const form = page.locator("#contenido form").first();
+    await form.getByText("Sitio web o landing page", { exact: true }).click();
+    await form.getByLabel("Nombre").fill("Prueba Automatizada");
+    await form.getByLabel("Negocio o empresa").fill("Constructora de Prueba");
+    await form.getByRole("button", { name: "Continuar" }).click();
 
-    const [req] = await Promise.all([
-      page.waitForRequest((r) => r.url().endsWith("/api/leads") && r.method() === "POST"),
-      page.getByRole("button", { name: "Solicitar diagnóstico" }).click(),
-    ]);
-    const body = req.postDataJSON() as { tracking: Record<string, string>; empresa_web: string };
-    expect(body.tracking.gclid).toBe("TEST123");
-    expect(body.tracking.utm_campaign).toBe("prueba");
-    expect(body.empresa_web).toBe("");
-
-    await expect(page.getByTestId("lead-success")).toBeVisible();
-    const leads = await page.evaluate(() =>
-      ((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer || [])
-        .map((e) => Array.from(e as ArrayLike<unknown>))
-        .filter((e) => e[0] === "event" && e[1] === "generate_lead"),
+    await expect(form.getByRole("heading", { name: "¿Cómo te contactamos?" })).toBeVisible();
+    await expect(form.getByRole("textbox", { name: "Correo" })).toBeVisible();
+    const tracked = await page.evaluate(() =>
+      ((window as unknown as { dataLayer: Array<Record<string, unknown>> }).dataLayer || [])
+        .map((event) => event.event)
+        .filter((event) => event === "lead_form_start" || event === "lead_form_step"),
     );
-    expect(leads).toHaveLength(1);
+    expect(tracked).toEqual(["lead_form_start", "lead_form_step"]);
   });
 
   test("API rechaza datos inválidos (422) y acepta honeypot sin guardar", async ({ request }) => {

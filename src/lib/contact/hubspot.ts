@@ -4,7 +4,13 @@ import type { LeadRecord } from "./types";
 const BASE = "https://api.hubapi.com";
 const NOTE_TO_CONTACT = 202; // associationTypeId definido por HubSpot (nota → contacto)
 
-type HsResponse = { ok: boolean; status: number; json: any; text: string };
+type HsResponse = { ok: boolean; status: number; json: unknown; text: string };
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
 
 async function call(path: string, method: string, body: unknown): Promise<HsResponse> {
   const token = process.env.HUBSPOT_PRIVATE_APP_TOKEN;
@@ -16,7 +22,7 @@ async function call(path: string, method: string, body: unknown): Promise<HsResp
     cache: "no-store",
   });
   const text = await res.text();
-  let json: any = null;
+  let json: unknown = null;
   try {
     json = text ? JSON.parse(text) : null;
   } catch {
@@ -72,10 +78,15 @@ export async function upsertHubSpotLead(
   let created = true;
 
   if (create.ok) {
-    contactId = String(create.json.id);
+    const id = asRecord(create.json)?.id;
+    if (typeof id !== "string" && typeof id !== "number") {
+      throw new Error("HubSpot creó un contacto sin devolver su ID");
+    }
+    contactId = String(id);
   } else if (create.status === 409) {
     // El contacto ya existe: HubSpot devuelve su ID en el mensaje.
-    const match = /Existing ID:\s*(\d+)/.exec(create.json?.message ?? create.text);
+    const message = asRecord(create.json)?.message;
+    const match = /Existing ID:\s*(\d+)/.exec(typeof message === "string" ? message : create.text);
     if (!match) throw new Error(`HubSpot 409 sin ID: ${create.text.slice(0, 300)}`);
     contactId = match[1];
     created = false;

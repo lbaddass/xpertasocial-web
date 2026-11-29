@@ -69,8 +69,8 @@ export default function DashboardClient({ targets }: DashboardClientProps) {
         console.log("Job Triggered, waiting for:", jobId);
         setPollingJobId(jobId);
         
-    } catch (e: any) {
-        alert(`❌ Error: ${e.message}`);
+    } catch (e: unknown) {
+        alert(`❌ Error: ${e instanceof Error ? e.message : "No se pudo iniciar el proceso."}`);
         setIsLoading(false);
         setActiveId(null);
     }

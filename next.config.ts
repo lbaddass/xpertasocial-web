@@ -23,6 +23,11 @@ const legacyRedirects = [
 ];
 
 const nextConfig: NextConfig = {
+  // Keep Turbopack and output tracing inside this app, not the parent workspace.
+  turbopack: {
+    root: process.cwd(),
+  },
+  outputFileTracingRoot: process.cwd(),
   reactCompiler: true,
   experimental: {
     turbopackUseSystemTlsCerts: true,
