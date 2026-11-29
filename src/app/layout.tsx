@@ -6,6 +6,7 @@ import AuthProvider from "./AuthProvider";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { Analytics } from "@vercel/analytics/next";
 import { AttributionCapture } from "@/components/contact/AttributionCapture";
+import { getMetaPixelId } from "@/lib/meta-pixel";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const metaPixelId = getMetaPixelId();
   return (
     <html
       lang="es-MX"
@@ -46,6 +48,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <Script id="meta-pixel" strategy="beforeInteractive">
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${metaPixelId}');`}
+        </Script>
         {/* Google Tag Manager */}
         <Script id="gtm" strategy="afterInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -66,6 +71,13 @@ export default function RootLayout({
       </head>
       <body className="antialiased min-h-dvh flex flex-col bg-bg-primary text-text-primary">
         <noscript>
+          <img
+            height="1"
+            width="1"
+            alt=""
+            style={{ display: "none" }}
+            src={`https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1`}
+          />
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-5PCNSH54"
             height="0"

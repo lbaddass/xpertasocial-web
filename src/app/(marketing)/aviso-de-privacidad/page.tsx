@@ -55,8 +55,11 @@ export default function AvisoPrivacidadPage() {
 
         <h2>Cookies y tecnologías de rastreo</h2>
         <p>
-          Este sitio usa herramientas de analítica y publicidad de Google para medir visitas y conversiones. Puedes desactivarlas desde la
-          configuración de tu navegador.
+          Este sitio usa Google Tag Manager, Google Analytics 4 y Meta Pixel junto con Meta Conversions API para medir visitas,
+          inicios y envíos de formularios, y clics en opciones de contacto. Al enviar una solicitud, Meta Conversions API puede recibir
+          identificadores de contacto transformados mediante hash para medir esa conversión. También pueden procesarse datos técnicos y de
+          campaña, como la página visitada, el navegador y los identificadores de clic. Puedes limitar cookies desde la configuración de tu
+          navegador; actualmente no contamos con un banner de preferencias que condicione la carga de estas herramientas.
         </p>
 
         <h2>Cambios a este aviso</h2>

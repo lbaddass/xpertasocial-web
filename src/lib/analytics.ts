@@ -1,5 +1,7 @@
 "use client";
 
+import { trackMetaEvent } from "@/lib/meta-pixel";
+
 /**
  * Eventos de medición del sitio comercial.
  * La configuración completa (Consent Mode v2, IDs por entorno, conversiones de Google Ads) se hace en
@@ -19,4 +21,5 @@ export function track(event: SiteEvent, params: Record<string, string | number |
   if (typeof window.gtag === "function") {
     window.gtag("event", event, params);
   }
+  trackMetaEvent(event, params);
 }

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as gtag from "@/lib/gtag";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 
 export default function AnalyticsTracker() {
   const pathname = usePathname();
@@ -14,6 +15,7 @@ export default function AnalyticsTracker() {
         url.searchParams.append(key, value);
     });
     gtag.pageview(url);
+    trackMetaEvent("PageView");
   }, [pathname, searchParams]);
 
   return null;
