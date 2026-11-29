@@ -17,10 +17,29 @@ export type Price =
   | { kind: "from"; amount: number; currency: Currency; period?: "month" | "once" }
   | { kind: "range"; min: number; max: number; currency: Currency };
 
+export type CheckoutMode = "pay_now" | "quote";
+export type CheckoutBilling = "one_time" | "monthly" | "project_split";
+
+export interface CheckoutProductMetadata {
+  mode: CheckoutMode;
+  billing: CheckoutBilling;
+  currency: Currency;
+  minMonths?: number;
+  exclusiveGroup?: "amazon-plan" | "google-plan";
+  requires?: readonly string[];
+  taxable: boolean;
+  available: boolean;
+  conditional?: boolean;
+  alias?: string;
+}
+
 export const PENDING: Price = { kind: "pending" };
 
 export interface Plan {
   id: string;
+  /** Stable checkout identifier. Public UI can continue using `id`. */
+  sku?: string;
+  checkout?: CheckoutProductMetadata;
   name: string;
   price: Price;
   /** Texto corto debajo del precio (límites de inversión, productos, etc.). */
@@ -318,6 +337,74 @@ export const integratedSystems: Plan[] = [
     features: ["Sitio Next.js o Shopify", "SEO, GEO y AEO", "Google Ads configurado y medido", "Integración con CRM y automatización de prospectos", "Estrategia de conversión"],
   },
 ];
+
+/** Oferta adicional que también forma parte del catálogo de checkout. */
+export const specialOffers: Plan[] = [
+  {
+    id: "amazon-vendor-system",
+    name: "Sistema para vendedores en Amazon",
+    price: { kind: "quote" },
+    idealFor: "Integra Sponsored Ads, una landing externa y Google Ads para llevar tráfico propio a los productos.",
+    features: ["Sponsored Ads", "Landing externa", "Google Ads"],
+  },
+];
+
+const exclusiveGroups: Record<string, CheckoutProductMetadata["exclusiveGroup"]> = {
+  "amazon-arranque": "amazon-plan",
+  "amazon-crecimiento": "amazon-plan",
+  "amazon-escala": "amazon-plan",
+  "google-essential": "google-plan",
+  "google-performance": "google-plan",
+  "google-advanced": "google-plan",
+};
+
+const aliases: Record<string, string> = { "amazon-audit": "audit-amazon" };
+
+function checkoutProduct(plan: Plan, defaultCurrency: Currency = "MXN"): Plan & { sku: string; checkout: CheckoutProductMetadata } {
+  const price = plan.price;
+  const currency = price.kind === "fixed" || price.kind === "from" || price.kind === "range" ? price.currency : defaultCurrency;
+  const billing: CheckoutBilling =
+    (price.kind === "fixed" || price.kind === "from") && price.period === "month"
+      ? "monthly"
+      : plan.id.startsWith("web-") || plan.id.startsWith("system-") || plan.id === "amazon-vendor-system"
+        ? "project_split"
+        : "one_time";
+  const isPriced = price.kind === "fixed" && price.amount > 0;
+  const isAlias = Object.hasOwn(aliases, plan.id);
+  const isDiagnosticCall = plan.id === "diagnostic-call";
+
+  return {
+    ...plan,
+    sku: plan.id,
+    checkout: {
+      mode: isPriced ? "pay_now" : "quote",
+      billing,
+      currency,
+      ...(billing === "monthly" && plan.id !== "web-maintenance" ? { minMonths: 3 } : {}),
+      ...(exclusiveGroups[plan.id] ? { exclusiveGroup: exclusiveGroups[plan.id] } : {}),
+      ...(plan.id === "web-maintenance" ? { requires: ["web-project"] } : {}),
+      taxable: true,
+      available: !isAlias && !isDiagnosticCall,
+      ...(plan.id === "web-maintenance" ? { conditional: true } : {}),
+      ...(aliases[plan.id] ? { alias: aliases[plan.id] } : {}),
+    },
+  };
+}
+
+/** Catálogo completo de checkout; las tablas públicas conservan sus nombres y estructura. */
+export const checkoutCatalog: Array<Plan & { sku: string; checkout: CheckoutProductMetadata }> = [
+  ...entryDiagnostics.map((plan) => checkoutProduct(plan)),
+  ...divisions.flatMap((division) => [...division.plans, ...(division.extras ?? [])].map((plan) => checkoutProduct(plan, division.currency))),
+  ...integratedSystems.map((plan) => checkoutProduct(plan)),
+  ...specialOffers.map((plan) => checkoutProduct(plan)),
+];
+
+export function resolveCatalogSku(sku: string): string | null {
+  const product = checkoutCatalog.find((item) => item.sku === sku);
+  if (!product) return null;
+  if (product.checkout.alias) return product.checkout.alias;
+  return product.checkout.available ? product.sku : null;
+}
 
 // ---------------------------------------------------------------------------
 // Condiciones
