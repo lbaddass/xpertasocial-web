@@ -144,6 +144,44 @@ html.light .marketing-site .bg-grid {
   }
 }
 
+@media (min-width: 1280px) {
+  .desktop-stage-connector,
+  .desktop-method-connector {
+    position: relative;
+  }
+
+  .desktop-stage-connector::after,
+  .desktop-method-connector::after {
+    position: absolute;
+    top: 12px;
+    left: 40px;
+    right: -20px;
+    height: 1px;
+    content: "";
+    background: linear-gradient(90deg, rgba(0, 229, 255, 0.48), rgba(0, 229, 255, 0.08));
+    pointer-events: none;
+  }
+
+  .desktop-stage-connector::after {
+    top: 18px;
+  }
+
+  .desktop-method-connector::after {
+    top: 12px;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  #division-desktop-panel {
+    animation: division-panel-enter 180ms ease-out;
+  }
+}
+
+@keyframes division-panel-enter {
+  from { opacity: 0.75; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* ============================================================
    Staggered animation delays
    ============================================================ */

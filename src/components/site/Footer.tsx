@@ -26,8 +26,8 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
 export function Footer() {
   return (
     <footer className="relative border-t border-white/10 bg-void pb-8">
-      <div className="mx-auto grid max-w-content gap-12 px-5 py-16 sm:px-6 md:grid-cols-[1.3fr_1fr_1.2fr]">
-        <div>
+      <div className="mx-auto grid max-w-content gap-12 px-5 py-16 sm:px-6 md:grid-cols-[1.3fr_1fr_1.2fr] lg:grid-cols-12 lg:gap-8 lg:px-8 xl:px-12">
+        <div className="lg:col-span-5">
           <Link href="/" className="group inline-flex">
             <Wordmark />
           </Link>
@@ -39,7 +39,7 @@ export function Footer() {
           </p>
         </div>
 
-        <nav aria-label="Servicios">
+        <nav aria-label="Servicios" className="lg:col-span-3">
           <h2 className="font-mono text-xs uppercase tracking-[0.3em] text-white/50">Servicios</h2>
           <ul className="mt-5 space-y-3">
             {services.map((s) => (
@@ -53,7 +53,7 @@ export function Footer() {
           </ul>
         </nav>
 
-        <div className="rounded-lg border border-neonBlue/20 bg-panel p-6 shadow-glow-sm">
+        <div className="rounded-lg border border-neonBlue/20 bg-panel p-6 shadow-glow-sm lg:col-span-4">
           <h2 className="text-lg font-bold text-white">Atención inmediata</h2>
           <p className="mt-1 text-sm text-white/60">Respuesta en 1 día hábil. Un solo contacto que conoce tu cuenta.</p>
           <ul className="mt-5 space-y-3 text-sm">
@@ -79,7 +79,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-content px-5 py-6 text-xs leading-relaxed text-white/60 sm:px-6">
+        <p className="mx-auto max-w-[80ch] px-5 py-6 text-xs leading-relaxed text-white/60 sm:px-6 lg:px-8">
           {conditions.tax} {conditions.validity} XpertaSocial gestiona campañas de Amazon Ads y Google Ads de forma independiente; no
           es agencia oficial ni socio de Amazon ni de Google. © {new Date().getFullYear()} {site.name}. Growth Engineering Systems.
         </p>

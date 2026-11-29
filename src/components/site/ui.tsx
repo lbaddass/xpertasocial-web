@@ -18,7 +18,7 @@ export const accent: Record<Accent, { text: string; hoverText: string; border: s
 };
 
 export function Container({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`mx-auto w-full max-w-content px-5 sm:px-6 ${className}`}>{children}</div>;
+  return <div className={`mx-auto w-full max-w-content px-5 sm:px-6 lg:px-8 xl:px-12 ${className}`}>{children}</div>;
 }
 
 export function Section({
@@ -72,6 +72,7 @@ export function SectionHeading({
   intro,
   tone = "cyan",
   center = false,
+  desktopSplit = false,
 }: {
   id: string;
   eyebrow: string;
@@ -81,20 +82,19 @@ export function SectionHeading({
   intro?: string;
   tone?: Accent;
   center?: boolean;
+  /** En desktop separa título y resumen en columnas; móvil conserva la pila habitual. */
+  desktopSplit?: boolean;
 }) {
   return (
-    <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
-      <Eyebrow tone={tone}>{eyebrow}</Eyebrow>
-      <h2 id={id} className="mt-4 font-heading text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.08] tracking-tight text-white">
-        {title}
-        {highlight ? (
-          <>
-            {" "}
-            <span className={accent[tone].text}>{highlight}</span>
-          </>
-        ) : null}
-      </h2>
-      {intro ? <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-white/70 sm:text-xl">{intro}</p> : null}
+    <div className={`${center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"} ${desktopSplit && !center ? "lg:grid lg:max-w-none lg:grid-cols-12 lg:items-start lg:gap-8" : ""}`}>
+      <div className={desktopSplit && !center ? "lg:col-span-5" : ""}>
+        <Eyebrow tone={tone}>{eyebrow}</Eyebrow>
+        <h2 id={id} className="mt-4 font-heading text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.08] tracking-tight text-white">
+          {title}
+          {highlight ? <>{" "}<span className={accent[tone].text}>{highlight}</span></> : null}
+        </h2>
+      </div>
+      {intro ? <p className={`mt-5 max-w-[62ch] text-lg leading-relaxed text-white/70 sm:text-xl ${desktopSplit && !center ? "lg:col-span-7 lg:mt-7" : ""}`}>{intro}</p> : null}
     </div>
   );
 }
@@ -180,10 +180,10 @@ export function Card({
   );
 }
 
-export function PlanCard({ plan, tone = "cyan", cta }: { plan: Plan; tone?: Accent; cta?: { href: string; label: string } }) {
+export function PlanCard({ plan, tone = "cyan", cta, className = "" }: { plan: Plan; tone?: Accent; cta?: { href: string; label: string }; className?: string }) {
   const flag = plan.recommended ? "Recomendado" : plan.badge;
   return (
-    <Card tone={tone} highlight={plan.recommended} className="flex flex-col">
+    <Card tone={tone} highlight={plan.recommended} className={`flex flex-col ${className}`}>
       {flag ? (
         <span className={`absolute -top-3 left-6 rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] ${plan.recommended ? `${accent[tone].dot} text-black` : "border border-white/15 bg-void text-white/80"}`}>
           {flag}
@@ -248,11 +248,11 @@ export interface FaqItem {
   a: string;
 }
 
-export function Faq({ items }: { items: FaqItem[] }) {
+export function Faq({ items, previewCount, showAll = false, desktopColumns = false }: { items: FaqItem[]; previewCount?: number; showAll?: boolean; desktopColumns?: boolean }) {
   return (
-    <div className="divide-y divide-white/10 rounded-lg border border-white/10 bg-panel">
-      {items.map((item) => (
-        <details key={item.q} className="group px-5 py-4 sm:px-6">
+    <div className={`divide-y divide-white/10 rounded-lg border border-white/10 bg-panel ${desktopColumns ? "lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:border-0 lg:bg-transparent" : ""}`}>
+      {items.map((item, index) => (
+        <details key={item.q} className={`group px-5 py-4 sm:px-6 ${previewCount !== undefined && index >= previewCount && !showAll ? "hidden lg:block" : ""} ${desktopColumns ? "lg:rounded-xl lg:border lg:border-white/10 lg:bg-panel" : ""}`}>
           <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-1 font-semibold text-white [&::-webkit-details-marker]:hidden">
             <span>{item.q}</span>
             <span aria-hidden="true" className="mt-0.5 font-mono text-neonBlue transition group-open:rotate-45">+</span>

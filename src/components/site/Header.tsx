@@ -58,7 +58,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-void/95 backdrop-blur-xl">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[70] focus:rounded-md focus:bg-neonBlue focus:px-3 focus:py-2 focus:text-black">Saltar al contenido</a>
-      <div className="relative mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-5 sm:px-6 lg:h-[72px]">
+      <div className="relative mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-5 sm:px-6 lg:h-[72px] lg:px-8 xl:px-12">
         <Link href="/" aria-label="XpertaSocial, ir al inicio" className="group rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-neonBlue"><Wordmark /></Link>
         <nav aria-label="Navegación principal" className="hidden lg:block">
           <ul className="flex items-center gap-6">
