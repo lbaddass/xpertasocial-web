@@ -186,7 +186,7 @@ export default function HomePage() {
               Publicidad en Amazon y Google, sitios web, tiendas en línea y posicionamiento en buscadores e IA,{" "}
               <span className="font-mono text-neonBlue">integrados en un solo sistema de ventas</span> que puedes medir.
             </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <div id="hero-ctas" className="mt-9 flex flex-col gap-3 sm:flex-row">
               <ButtonLink href="/diagnostico">Cotizar mi proyecto</ButtonLink>
               <WhatsAppLink placement="home_hero" className={buttonStyles.whatsapp}>
                 Hablar por WhatsApp
@@ -470,7 +470,7 @@ export default function HomePage() {
       </Section>
 
       {/* ───────────── CTA final ───────────── */}
-      <section className="relative overflow-hidden border-t border-white/10" aria-labelledby="cta-titulo">
+      <section id="cta-final" className="relative overflow-hidden border-t border-white/10" aria-labelledby="cta-titulo">
         <Glow />
         <Container className="relative py-24 text-center sm:py-32">
           <Pill>Llamada de diagnóstico · sin costo · 30 min</Pill>

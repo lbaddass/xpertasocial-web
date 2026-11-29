@@ -58,9 +58,9 @@ const config: Config = {
         border: "#27332B",
       },
       fontFamily: {
-        heading: ["var(--font-heading)", "var(--font-grotesk)", "system-ui", "sans-serif"],
-        sans: ["var(--font-grotesk)", "var(--font-body)", "system-ui", "sans-serif"],
-        mono: ["var(--font-plex-mono)", "var(--font-mono)", "ui-monospace", "monospace"],
+        heading: ["var(--font-grotesk)", "system-ui", "sans-serif"],
+        sans: ["var(--font-grotesk)", "system-ui", "sans-serif"],
+        mono: ["var(--font-plex-mono)", "ui-monospace", "monospace"],
       },
       maxWidth: {
         content: "76rem",

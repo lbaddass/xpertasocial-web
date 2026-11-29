@@ -27,7 +27,9 @@
   body {
     color: var(--color-text-primary);
     background: var(--color-bg-primary);
-    font-family: var(--font-body), system-ui, sans-serif;
+    font-family: var(--font-grotesk), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
@@ -37,8 +39,11 @@
 
   /* Heading defaults */
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading), system-ui, sans-serif;
+    font-family: var(--font-grotesk), system-ui, sans-serif;
+    text-wrap: balance;
   }
+  p { text-wrap: pretty; }
+  [id] { scroll-margin-top: 5rem; }
 }
 
 /* ============================================================

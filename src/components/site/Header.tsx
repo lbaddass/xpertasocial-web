@@ -1,83 +1,86 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, MessageCircle } from "lucide-react";
+import { ArrowRight, Menu, MessageCircle, X } from "lucide-react";
 import { WhatsAppLink } from "./ContactLinks";
 import { Wordmark } from "./Wordmark";
 
 const nav = [
   { href: "/#soluciones", label: "Soluciones" },
-  { href: "/diseno-paginas-web", label: "Sitios web" },
-  { href: "/#sistemas", label: "Sistemas" },
-  { href: "/#proceso", label: "Método" },
-  { href: "/#preguntas", label: "FAQ" },
+  { href: "/#amazon-ads", label: "Amazon Ads" },
+  { href: "/#google-ads", label: "Google Ads" },
+  { href: "/#meta-ads", label: "Meta Ads" },
+  { href: "/diseno-paginas-web", label: "Sitios web y e-commerce" },
+  { href: "/#seo-geo-aeo", label: "SEO, GEO y AEO" },
+  { href: "/#sistemas", label: "Sistemas integrados" },
+  { href: "/#proceso", label: "Cómo trabajamos" },
+  { href: "/#preguntas", label: "Preguntas frecuentes" },
+  { href: "/aviso-de-privacidad", label: "Aviso de privacidad" },
 ];
 
 export function Header() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-void/80 backdrop-blur-xl">
-      <a
-        href="#contenido"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-neonBlue focus:px-3 focus:py-2 focus:text-black"
-      >
-        Saltar al contenido
-      </a>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-10 h-24 bg-[radial-gradient(circle_at_top,_rgba(0,224,255,0.15),_transparent_45%)] blur-2xl" />
-      <div className="relative mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-5 sm:px-6">
-        <Link href="/" aria-label="XpertaSocial, inicio" className="group rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-neonBlue">
-          <Wordmark />
-        </Link>
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    window.dispatchEvent(new Event("xsw:menu-closed"));
+  };
 
-        <nav aria-label="Principal" className="hidden lg:block">
-          <ul className="flex items-center gap-8">
-            {nav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="group relative font-mono text-xs uppercase tracking-widest text-white/70 transition-colors hover:text-white"
-                >
-                  {item.label}
-                  <span className="absolute -bottom-1 left-0 h-0.5 w-0 bg-neonBlue transition-all duration-300 group-hover:w-full" />
-                </Link>
-              </li>
-            ))}
+  useEffect(() => {
+    if (!open) return;
+    window.dispatchEvent(new Event("xsw:menu-open"));
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        close();
+        triggerRef.current?.focus();
+      }
+      if (event.key === "Tab") {
+        const items = document.querySelectorAll<HTMLElement>("[data-mobile-menu] a, [data-mobile-menu] button");
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = oldOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      window.dispatchEvent(new Event("xsw:menu-closed"));
+    };
+  }, [open]);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-void/95 backdrop-blur-xl">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[70] focus:rounded-md focus:bg-neonBlue focus:px-3 focus:py-2 focus:text-black">Saltar al contenido</a>
+      <div className="relative mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-5 sm:px-6 lg:h-[72px]">
+        <Link href="/" aria-label="XpertaSocial, ir al inicio" className="group rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-neonBlue"><Wordmark /></Link>
+        <nav aria-label="Navegación principal" className="hidden lg:block">
+          <ul className="flex items-center gap-6">
+            {nav.slice(0, 5).map((item) => <li key={item.href}><Link href={item.href} className="font-mono text-xs uppercase tracking-wider text-white/75 transition hover:text-white">{item.label}</Link></li>)}
           </ul>
         </nav>
-
-        <div className="flex items-center gap-2">
-          <WhatsAppLink
-            placement="header"
-            className="hidden h-10 items-center gap-2 rounded-full border border-white/15 px-4 font-mono text-xs uppercase tracking-wider text-white/80 transition hover:border-neonLime hover:text-neonLime md:inline-flex"
-          >
-            <MessageCircle aria-hidden="true" size={15} />
-            WhatsApp
-          </WhatsAppLink>
-          <Link
-            href="/diagnostico"
-            className="group inline-flex h-10 items-center gap-2 rounded-full bg-neonBlue px-4 text-sm font-bold text-black transition hover:shadow-glow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neonBlue"
-          >
-            Cotizar
-            <ArrowRight aria-hidden="true" size={15} className="transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <details className="relative lg:hidden">
-            <summary
-              className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-white/15 text-white [&::-webkit-details-marker]:hidden"
-              aria-label="Abrir menú"
-            >
-              <Menu aria-hidden="true" size={18} />
-            </summary>
-            <nav aria-label="Menú móvil" className="absolute right-0 top-12 w-64 rounded-lg border border-white/10 bg-panel p-2 shadow-2xl">
-              <ul className="flex flex-col">
-                {nav.map((item) => (
-                  <li key={item.href}>
-                    <Link href={item.href} className="block rounded-md px-3 py-3 font-mono text-xs uppercase tracking-widest text-white/80 hover:bg-white/5 hover:text-neonBlue">
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </details>
+        <div className="flex items-center gap-3">
+          <WhatsAppLink placement="header" className="hidden min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm text-white/85 transition hover:border-neonLime hover:text-neonLime lg:inline-flex"><MessageCircle aria-hidden="true" size={16} />WhatsApp</WhatsAppLink>
+          <Link href="/diagnostico" className="hidden min-h-11 items-center gap-2 rounded-full bg-neonBlue px-4 text-sm font-semibold text-black transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neonBlue lg:inline-flex">Agendar diagnóstico<ArrowRight aria-hidden="true" size={15} /></Link>
+          <button ref={triggerRef} type="button" aria-expanded={open} aria-controls="menu-movil" aria-label={open ? "Cerrar menú" : "Abrir menú"} onClick={() => setOpen((value) => !value)} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neonBlue lg:hidden">{open ? <X aria-hidden="true" size={20} /> : <Menu aria-hidden="true" size={20} />}</button>
         </div>
       </div>
+      {open && <div id="menu-movil" data-mobile-menu role="dialog" aria-modal="true" aria-label="Menú" className="fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-void px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
+        <div className="flex h-12 shrink-0 items-center justify-between"><Link href="/" aria-label="XpertaSocial, inicio" onClick={close} className="group"><Wordmark /></Link><button type="button" onClick={() => { close(); triggerRef.current?.focus(); }} aria-label="Cerrar menú" className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 text-white"><X aria-hidden="true" size={20} /></button></div>
+        <nav aria-label="Menú móvil" className="mt-5 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <p className="mb-2 font-mono text-xs uppercase tracking-[0.2em] text-white/50">Explora XpertaSocial</p>
+          <ul className="divide-y divide-white/10">{nav.map((item) => <li key={item.href}><Link href={item.href} onClick={close} className="flex min-h-12 items-center justify-between gap-4 py-3 text-base font-medium text-white/90 transition hover:text-neonBlue"><span>{item.label}</span><ArrowRight aria-hidden="true" size={16} className="shrink-0 text-white/40" /></Link></li>)}</ul>
+          <p className="mt-5 font-mono text-xs text-white/55">CDMX · México y LATAM · Respuesta en 1 día hábil</p>
+        </nav>
+        <div className="mt-4 grid shrink-0 gap-2 border-t border-white/10 pt-4">
+          <Link href="/diagnostico" onClick={close} className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-neonBlue px-4 text-center font-semibold text-black">Agendar diagnóstico gratis<ArrowRight aria-hidden="true" size={17} /></Link>
+          <WhatsAppLink placement="menu" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-neonLime/50 text-neonLime"><MessageCircle aria-hidden="true" size={17} />WhatsApp</WhatsAppLink>
+        </div>
+      </div>}
     </header>
   );
 }

@@ -75,12 +75,6 @@ export function Footer() {
               </li>
             ) : null}
           </ul>
-          <Link
-            href="/diagnostico"
-            className="mt-6 inline-flex w-full items-center justify-center rounded-md bg-neonBlue px-4 py-3 text-sm font-bold text-black transition hover:shadow-glow"
-          >
-            Solicitar diagnóstico sin costo
-          </Link>
         </div>
       </div>
       <div className="border-t border-white/10">

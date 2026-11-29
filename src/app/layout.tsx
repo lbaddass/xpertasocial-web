@@ -1,22 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
 import Script from "next/script";
 import { ThemeProvider } from "./ThemeProvider";
 import AuthProvider from "./AuthProvider";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { Analytics } from "@vercel/analytics/next";
 import { AttributionCapture } from "@/components/contact/AttributionCapture";
-import { FloatingContact } from "@/components/contact/FloatingContact";
 import { site } from "@/config/site";
 import "./globals.css";
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-heading",
-  display: "swap",
-});
 
 const grotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -41,6 +32,8 @@ export const metadata: Metadata = {
     "Amazon Ads, Google Ads, sitios web, tiendas en línea y SEO, GEO y AEO integrados en un solo sistema de ventas medible. Ciudad de México.",
 };
 
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -49,7 +42,7 @@ export default function RootLayout({
   return (
     <html
       lang="es-MX"
-      className={`${spaceGrotesk.variable} ${grotesk.variable} ${plexMono.variable} ${GeistSans.variable} ${GeistMono.variable} scroll-smooth`}
+      className={`${grotesk.variable} ${plexMono.variable} scroll-smooth`}
       suppressHydrationWarning
     >
       <head>
@@ -87,7 +80,6 @@ export default function RootLayout({
           </AuthProvider>
         </ThemeProvider>
         <AttributionCapture />
-        <FloatingContact />
         <Analytics />
       </body>
     </html>
