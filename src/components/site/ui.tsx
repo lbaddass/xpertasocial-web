@@ -267,9 +267,14 @@ export function Faq({ items }: { items: FaqItem[] }) {
 /** Halos de luz del hero original (cian arriba a la izquierda, rosa abajo a la derecha). */
 export function Glow({ className = "" }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-      <div className="absolute -left-[10%] -top-[20%] h-[500px] w-[500px] rounded-full bg-neonBlue/10 blur-[120px]" />
-      <div className="absolute -bottom-[20%] -right-[10%] h-[500px] w-[500px] rounded-full bg-neonPink/10 blur-[120px]" />
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 ${className}`}
+      style={{
+        background:
+          "radial-gradient(ellipse 70% 55% at 78% 24%, rgba(0,229,255,0.07), transparent 72%), radial-gradient(ellipse 60% 48% at 8% 82%, rgba(255,28,247,0.04), transparent 76%)",
+      }}
+    >
     </div>
   );
 }

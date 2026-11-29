@@ -175,10 +175,10 @@ export default function HomePage() {
         <Glow />
         <Container className="relative grid gap-12 pb-16 pt-16 sm:pt-24 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:pb-24">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-neonBlue">
-              &gt; System status: online <span className="ml-1 inline-block h-2 w-2 animate-glow-pulse rounded-full bg-neonLime align-middle" aria-hidden="true" />
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-neonBlue sm:text-xs sm:tracking-[0.3em]">
+              &gt; Sistema activo <span className="ml-1 inline-block h-2 w-2 animate-glow-pulse rounded-full bg-neonLime align-middle" aria-hidden="true" />
             </p>
-            <h1 id="hero-titulo" className="mt-6 max-w-[14ch] font-heading text-[clamp(2.7rem,10.5vw,4.75rem)] font-semibold leading-[1.03] tracking-[-0.035em] text-white lg:text-7xl">
+            <h1 id="hero-titulo" className="mt-6 max-w-none font-heading text-[clamp(2rem,8.8vw,3.4rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-white sm:text-6xl lg:text-7xl">
               Que te encuentren, te elijan{" "}
               <span className="bg-gradient-to-r from-neonBlue to-white bg-clip-text text-transparent">y te compren.</span>
             </h1>
