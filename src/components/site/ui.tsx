@@ -85,7 +85,7 @@ export function SectionHeading({
   return (
     <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
       <Eyebrow tone={tone}>{eyebrow}</Eyebrow>
-      <h2 id={id} className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+      <h2 id={id} className="mt-4 font-heading text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.08] tracking-tight text-white">
         {title}
         {highlight ? (
           <>
@@ -94,7 +94,7 @@ export function SectionHeading({
           </>
         ) : null}
       </h2>
-      {intro ? <p className="mt-5 text-lg leading-relaxed text-white/65">{intro}</p> : null}
+      {intro ? <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-white/70 sm:text-xl">{intro}</p> : null}
     </div>
   );
 }
@@ -171,7 +171,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`relative rounded-lg border bg-panel p-6 transition-colors ${
+      className={`neon-card-hover relative rounded-2xl border bg-panel p-6 transition-[border-color,box-shadow,transform] duration-200 ${
         highlight ? `${accent[tone].border} ring-1 ${accent[tone].ring}` : `border-white/10 ${accent[tone].hoverBorder}`
       } ${className}`}
     >
@@ -215,7 +215,7 @@ export function PlanCard({ plan, tone = "cyan", cta }: { plan: Plan; tone?: Acce
 
 export function PriceTable({ plans, caption, tone = "cyan" }: { plans: Plan[]; caption: string; tone?: Accent }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-white/10 bg-panel">
+    <div className="neon-card-hover overflow-hidden rounded-2xl border border-white/10 bg-panel">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">

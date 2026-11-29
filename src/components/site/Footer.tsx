@@ -24,7 +24,7 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
 
 export function Footer() {
   return (
-    <footer className="relative border-t border-white/10 bg-void pb-24 md:pb-0">
+    <footer className="relative border-t border-white/10 bg-void pb-8">
       <div className="mx-auto grid max-w-content gap-12 px-5 py-16 sm:px-6 md:grid-cols-[1.3fr_1fr_1.2fr]">
         <div>
           <Link href="/" className="group inline-flex">

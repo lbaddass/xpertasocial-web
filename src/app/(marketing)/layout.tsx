@@ -1,6 +1,6 @@
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { FloatingWhatsApp, MobileCtaBar } from "@/components/site/MobileCtaBar";
+import { FloatingContact } from "@/components/contact/FloatingContact";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -8,12 +8,11 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       {/* Retícula técnica de la identidad original */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-grid-pattern bg-grid opacity-60" />
       <Header />
-      <main id="contenido" className="relative flex-1 pb-20 min-[1024px]:pb-0">
+      <main id="contenido" className="relative flex-1">
         {children}
       </main>
       <Footer />
-      <MobileCtaBar />
-      <FloatingWhatsApp />
+      <FloatingContact />
     </div>
   );
 }

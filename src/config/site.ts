@@ -14,8 +14,8 @@ export const site = {
   phoneDisplay: "+52 1 56 6021 3375",
   whatsappNumber: "525660213375",
 
-  /** Correo comercial confirmado por el propietario (27 nov 2026). */
-  email: "xpertasocial@gmail.com" as string | null,
+  /** Contacto comercial solicitado por el propietario (28 nov 2026). */
+  email: "contacto@xpertasocial.com" as string | null,
   /** TODO_OWNER: razón social o nombre fiscal para el aviso de privacidad. */
   legalName: null as string | null,
 } as const;

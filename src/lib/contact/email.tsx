@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import { LeadConfirmationEmail } from "@/emails/LeadConfirmationEmail";
 import { LeadNotificationEmail } from "@/emails/LeadNotificationEmail";
 import { SERVICIOS, labelOf } from "./options";
+import { site } from "@/config/site";
 import type { LeadRecord } from "./types";
 
 /**
@@ -11,10 +12,11 @@ import type { LeadRecord } from "./types";
 export async function sendLeadEmails(lead: LeadRecord): Promise<{ confirmOk: boolean }> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.LEADS_FROM_EMAIL;
-  const to = (process.env.LEADS_TO_EMAIL ?? "")
+  const configuredTo = (process.env.LEADS_TO_EMAIL ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  const to = configuredTo.length ? configuredTo : site.email ? [site.email] : [];
   if (!key || !from || to.length === 0) throw new Error("Resend no está configurado");
 
   const resend = new Resend(key);

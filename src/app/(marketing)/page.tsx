@@ -133,7 +133,7 @@ function DivisionBlock({ division }: { division: Division }) {
           )}
 
           {division.extras?.length ? (
-            <div className="mt-6 rounded-lg border border-white/10 bg-panel p-5">
+            <div className="neon-card-hover mt-6 rounded-2xl border border-white/10 bg-panel p-5">
               <h4 className="font-mono text-xs uppercase tracking-[0.25em] text-white/50">
                 {division.id === "web" ? "Servicio recurrente opcional" : "Complementos"}
               </h4>
@@ -178,7 +178,7 @@ export default function HomePage() {
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-neonBlue">
               &gt; System status: online <span className="ml-1 inline-block h-2 w-2 animate-glow-pulse rounded-full bg-neonLime align-middle" aria-hidden="true" />
             </p>
-            <h1 id="hero-titulo" className="mt-6 text-5xl font-bold leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            <h1 id="hero-titulo" className="mt-6 max-w-[14ch] font-heading text-[clamp(2.7rem,10.5vw,4.75rem)] font-semibold leading-[1.03] tracking-[-0.035em] text-white lg:text-7xl">
               Que te encuentren, te elijan{" "}
               <span className="bg-gradient-to-r from-neonBlue to-white bg-clip-text text-transparent">y te compren.</span>
             </h1>
@@ -200,7 +200,7 @@ export default function HomePage() {
           </div>
 
           {/* Selector de necesidad: un clic al formulario con la solución preseleccionada */}
-          <div className="relative rounded-xl border border-white/10 bg-panel/80 p-2 shadow-glow-sm backdrop-blur">
+          <div className="relative rounded-2xl border border-white/10 bg-panel/80 p-2 shadow-[0_8px_28px_rgba(0,0,0,0.22)]">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <span className="flex gap-1.5" aria-hidden="true">
                 <span className="h-2.5 w-2.5 rounded-full bg-signalRed/70" />
@@ -288,7 +288,7 @@ export default function HomePage() {
             <li key={row.solution}>
               <Link
                 href={row.href}
-                className="group grid gap-3 rounded-lg border border-white/10 bg-panel p-5 transition hover:border-neonBlue/40 hover:bg-panel2 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center sm:p-6"
+                className="neon-card-hover group grid gap-3 rounded-2xl border border-white/10 bg-panel p-5 transition sm:grid-cols-[1.3fr_1fr_auto] sm:items-center sm:p-6"
               >
                 <span className="font-semibold text-white">{row.situation}</span>
                 <span className="font-mono text-xs uppercase tracking-wider text-neonBlue">
@@ -403,7 +403,7 @@ export default function HomePage() {
         <SectionHeading id="proceso-titulo" eyebrow="Cómo trabajamos" title="Un método simple," highlight="repetido cada mes." />
         <ol className="mt-12 grid gap-4 lg:grid-cols-5">
           {method.map((step, i) => (
-            <li key={step.title} className="relative rounded-lg border border-white/10 bg-panel p-6">
+            <li key={step.title} className="neon-card-hover relative rounded-2xl border border-white/10 bg-panel p-6">
               <span className="font-mono text-xs text-neonBlue">{String(i + 1).padStart(2, "0")}.</span>
               <h3 className="mt-2 text-lg font-bold text-white">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-white/60">{step.text}</p>

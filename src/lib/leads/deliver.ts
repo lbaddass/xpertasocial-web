@@ -1,5 +1,6 @@
 // Solo servidor: lo importa únicamente src/app/api/leads/route.ts.
 import type { LeadInput } from "./schema";
+import { site } from "@/config/site";
 
 /**
  * Entrega de leads. Regla: ningún lead se pierde en silencio.
@@ -123,9 +124,10 @@ function logAttempt(lead: StoredLead): Attempt {
 
 async function sendEmail(lead: StoredLead, report: DeliveryReport): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
-  const to = process.env.LEAD_NOTIFY_EMAIL;
-  const from = process.env.LEAD_FROM_EMAIL;
-  if (!key || !to || !from) return false;
+  const to = (process.env.LEAD_NOTIFY_EMAIL || process.env.LEADS_TO_EMAIL || site.email || "")
+    .split(",").map((email) => email.trim()).filter(Boolean);
+  const from = process.env.LEAD_FROM_EMAIL || process.env.LEADS_FROM_EMAIL;
+  if (!key || to.length === 0 || !from) return false;
   const status = report.failed.length
     ? `⚠️ Falló: ${report.failed.join(", ")}. Guardado en: ${report.durable.join(", ") || "ningún destino"}.`
     : `Guardado en: ${report.durable.join(", ")}.`;
@@ -134,7 +136,7 @@ async function sendEmail(lead: StoredLead, report: DeliveryReport): Promise<bool
       "https://api.resend.com/emails",
       {
         from,
-        to: [to],
+        to,
         reply_to: lead.email,
         subject: `Nuevo lead: ${lead.company} — ${lead.solution}`,
         text: `${status}\n\n${leadSummary(lead)}`,
@@ -177,6 +179,7 @@ export async function deliverLead(lead: StoredLead): Promise<DeliveryReport> {
   });
   report.delivered = report.durable.length > 0;
   report.notified = await sendEmail(lead, report);
+  report.delivered ||= report.notified;
 
   if (!report.delivered) {
     // Último recurso: el lead completo queda en los logs del servidor para recuperarlo a mano.
