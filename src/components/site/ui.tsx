@@ -133,7 +133,7 @@ export function PriceTag({ price, size = "lg", tone = "cyan" }: { price: Price; 
   const note = taxNote(price);
   return (
     <p className="flex flex-wrap items-baseline gap-x-2">
-      <span className={size === "lg" ? "text-2xl font-bold tracking-tight text-white sm:text-[1.7rem]" : `font-semibold ${accent[tone].text}`}>
+      <span className={`lg:whitespace-nowrap lg:tabular-nums ${size === "lg" ? "text-2xl font-bold tracking-tight text-white sm:text-[1.7rem]" : `font-semibold ${accent[tone].text}`}`}>
         {formatPrice(price)}
       </span>
       {note ? <span className="font-mono text-[11px] uppercase tracking-wider text-white/50">{note}</span> : null}
@@ -250,7 +250,7 @@ export interface FaqItem {
 
 export function Faq({ items, previewCount, showAll = false, desktopColumns = false }: { items: FaqItem[]; previewCount?: number; showAll?: boolean; desktopColumns?: boolean }) {
   return (
-    <div className={`divide-y divide-white/10 rounded-lg border border-white/10 bg-panel ${desktopColumns ? "lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:border-0 lg:bg-transparent" : ""}`}>
+    <div className={`divide-y divide-white/10 rounded-lg border border-white/10 bg-panel ${desktopColumns ? "lg:grid lg:grid-cols-1 lg:gap-3 lg:divide-y-0 lg:border-0 lg:bg-transparent" : ""}`}>
       {items.map((item, index) => (
         <details key={item.q} className={`group px-5 py-4 sm:px-6 ${previewCount !== undefined && index >= previewCount && !showAll ? "hidden lg:block" : ""} ${desktopColumns ? "lg:rounded-xl lg:border lg:border-white/10 lg:bg-panel" : ""}`}>
           <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-1 font-semibold text-white [&::-webkit-details-marker]:hidden">

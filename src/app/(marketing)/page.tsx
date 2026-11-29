@@ -80,7 +80,7 @@ export default function HomePage() {
           <h2 id="final-title" className="mt-5 font-heading text-3xl font-semibold leading-tight text-white sm:text-5xl">En 30 minutos te decimos por dónde empezar.</h2>
           <p className="mt-3 text-base leading-relaxed text-white/65">Aunque decidas hacerlo por tu cuenta.</p>
           </div>
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row lg:col-span-5 lg:mt-0 lg:flex-col"><Link href="/diagnostico#formulario" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-neonLime px-5 font-semibold text-black">Agendar mi diagnóstico<ArrowRight aria-hidden="true" size={16} /></Link><WhatsAppHeroLink /></div>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row lg:col-span-5 lg:mt-0 lg:flex-col"><Link href="/diagnostico#formulario" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-neonLime px-5 font-semibold text-black"><span className="lg:hidden">Agendar mi diagnóstico</span><span className="hidden lg:inline">Cotizar mi proyecto</span><ArrowRight aria-hidden="true" size={16} /></Link><WhatsAppHeroLink /></div>
           <p className="mt-4 font-mono text-[10px] uppercase tracking-wider text-white/45 lg:col-span-12">{coreCommitments.map((item) => item.title).join(" · ")}</p>
         </div>
       </Container>
