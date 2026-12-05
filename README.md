@@ -61,3 +61,13 @@ Status: OPERATIONAL 🟢
 Region: MEX-USA
 Build: 2025.11.22
 "
+
+## Vercel Hobby: límites revisados el 4 de diciembre de 2026
+
+El plan Hobby está limitado a uso personal o no comercial según la sección 4 de los [Términos de servicio de Vercel](https://vercel.com/legal/terms). Este sitio promociona servicios comerciales y recibe solicitudes de cotización, así que no debe operar en Hobby.
+
+- **Cuerpo de Functions:** 4.5 MB por defecto. Vercel publica una beta de 20 MiB que requiere 4 GB Performance, disponible solo en Pro y Enterprise; no aplica a Hobby.
+- **Duración máxima:** con Fluid Compute, 300 s en Hobby. Sin Fluid Compute, 10 s por defecto y hasta 60 s configurables.
+- **Despliegues:** 100 por día; el límite de ritmo también es 32 builds por hora.
+
+Fuentes oficiales consultadas el 2026-12-04: [límites de Functions](https://vercel.com/docs/functions/limitations), [plan Hobby](https://vercel.com/docs/plans/hobby), [límites generales](https://vercel.com/docs/limits) y [Términos de servicio](https://vercel.com/legal/terms).

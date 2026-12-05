@@ -8,11 +8,11 @@ import { AgentReport } from "@/types/report"; // Asegúrate que la interfaz coin
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function ReportPage({ params }: PageProps) {
-  const { id } = params;
+  const { id } = await params;
   
   // Intentar obtener el reporte de R2
   const reportData = await getReport(id) as AgentReport | null;

@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   reactCompiler: true,
   experimental: {
-    turbopackUseSystemTlsCerts: true,
+    turbopackPluginRuntimeStrategy: "workerThreads",
   },
   async redirects() {
     return legacyRedirects;
