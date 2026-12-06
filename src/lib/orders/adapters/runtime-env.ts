@@ -9,7 +9,7 @@ export type RuntimeEnv = {
   ORDERS_STORE?: string;
   ORDERS_APPS_SCRIPT_URL?: string;
   ORDERS_HMAC_SECRET?: string;
-  ORDERS_DB?: D1Database;
+  ORDERS_D1_DATABASE?: D1Database;
   TURNSTILE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
@@ -64,12 +64,12 @@ export function getOrderRuntime(env = getRuntimeEnv()): OrderRuntime | null {
     proofs: memoryRuntime.proofs,
     email: memoryRuntime.email,
   };
-  if (storeKind === "d1" && env.ORDERS_DB) {
+  if (storeKind === "d1" && env.ORDERS_D1_DATABASE) {
     return {
       ...memoryRuntime,
-      store: new D1OrderStore(env.ORDERS_DB),
-      idempotency: new D1IdempotencyStore(env.ORDERS_DB),
-      replay: new D1ReplayStore(env.ORDERS_DB),
+      store: new D1OrderStore(env.ORDERS_D1_DATABASE),
+      idempotency: new D1IdempotencyStore(env.ORDERS_D1_DATABASE),
+      replay: new D1ReplayStore(env.ORDERS_D1_DATABASE),
     };
   }
   if (storeKind === "apps-script") {
