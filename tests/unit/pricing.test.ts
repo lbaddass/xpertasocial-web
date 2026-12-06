@@ -127,6 +127,19 @@ describe("checkout pricing rules", () => {
     expect(order.charges[0]?.amountCents).toBe(150_000);
   });
 
+  it("caps a credit at the first monthly installment and never makes the charge negative", () => {
+    const result = priceCart([{ sku: "google-essential" }], {
+      credits: [paidCredit({ amountCents: 500_000 })],
+      now,
+    });
+    const order = result.orders[0]!;
+    expect(order.creditCents).toBe(300_000);
+    expect(order.taxBaseCents).toBe(0);
+    expect(order.taxCents).toBe(0);
+    expect(order.totalCents).toBe(0);
+    expect(order.charges[0]?.amountCents).toBe(0);
+  });
+
   it("marks quote-plan credits pending and rejects expired, future, consumed, or wrong-currency credits", () => {
     const pending = priceCart([{ sku: "amazon-escala" }], {
       credits: [paidCredit({ auditSku: "audit-amazon", currency: "USD", amountCents: 14_900 })],
