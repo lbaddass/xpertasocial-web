@@ -71,3 +71,11 @@ El plan Hobby está limitado a uso personal o no comercial según la sección 4 
 - **Despliegues:** 100 por día; el límite de ritmo también es 32 builds por hora.
 
 Fuentes oficiales consultadas el 2026-12-04: [límites de Functions](https://vercel.com/docs/functions/limitations), [plan Hobby](https://vercel.com/docs/plans/hobby), [límites generales](https://vercel.com/docs/limits) y [Términos de servicio](https://vercel.com/legal/terms).
+
+## Cloudflare preview
+
+El Worker `xpertasocial-web-preview` solo sirve la URL `*.workers.dev`; no debe recibir rutas ni dominios personalizados de producción. El proxy añade `X-Robots-Tag: noindex, nofollow, noarchive` y `/robots.txt` bloquea todo el rastreo únicamente para el hostname del preview. La protección del contenido privado sigue dependiendo de la autenticación de la aplicación.
+
+Para añadir una segunda barrera, se puede crear una aplicación **Self-hosted** de Cloudflare Access que proteja el hostname `xpertasocial-web-preview.xpertasocial.workers.dev` con política Allow limitada al correo del propietario. No se configuró Access. La documentación de Cloudflare describe el plan Zero Trust Free y sus límites de cuenta, pero no confirma explícitamente en esa documentación que Access sobre un hostname `workers.dev` esté disponible bajo Free; verificarlo en el dashboard antes de depender de ello.
+
+Fuentes oficiales consultadas el 2026-12-05: [Publicar una aplicación con Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) y [límites de cuenta Zero Trust](https://developers.cloudflare.com/cloudflare-one/account-limits/).

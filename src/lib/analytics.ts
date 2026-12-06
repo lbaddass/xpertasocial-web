@@ -19,7 +19,12 @@ export type SiteEvent =
 export function track(event: SiteEvent, params: Record<string, string | number | undefined> = {}): void {
   if (typeof window === "undefined") return;
   if (typeof window.gtag === "function") {
-    window.gtag("event", event, params);
+    // Keep the internal lead ID for Meta event deduplication, but do not send
+    // a linkable lead identifier to Google Analytics.
+    const analyticsParams = Object.fromEntries(
+      Object.entries(params).filter(([key]) => key !== "lead_id"),
+    );
+    window.gtag("event", event, analyticsParams);
   }
   trackMetaEvent(event, params);
 }
