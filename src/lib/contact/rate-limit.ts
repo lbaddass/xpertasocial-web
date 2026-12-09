@@ -5,7 +5,6 @@ let limiter: Ratelimit | null | undefined;
 
 function getLimiter(): Ratelimit | null {
   if (limiter !== undefined) return limiter;
-  // Acepta tanto las variables de Upstash como las que inyecta el Marketplace de Vercel.
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (!url || !token) {
@@ -20,15 +19,16 @@ function getLimiter(): Ratelimit | null {
   return limiter;
 }
 
-/** true = permitido. Si Upstash no está configurado o falla, no bloquea. */
+/** true = permitido. El modo estricto falla cerrado si Upstash falta o no responde. */
 export async function checkRateLimit(identifier: string): Promise<boolean> {
+  const failClosed = process.env.LEADS_REQUIRE_TURNSTILE === "true";
   const l = getLimiter();
-  if (!l) return true;
+  if (!l) return !failClosed;
   try {
     const { success } = await l.limit(identifier);
     return success;
   } catch (err) {
     console.error("[lead] Rate limit no disponible", err);
-    return true;
+    return !failClosed;
   }
 }

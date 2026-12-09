@@ -3,9 +3,8 @@ const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 export async function verifyTurnstile(token: string, ip?: string): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret) {
-    // Si aún no se configuran las claves de Turnstile en el entorno,
-    // se permite el envío apoyándose en el honeypot para no bloquear usuarios.
-    return true;
+    // El modo por defecto preserva los formularios; el modo estricto falla cerrado.
+    return process.env.LEADS_REQUIRE_TURNSTILE !== "true";
   }
   if (!token || token === "dev") return false;
 

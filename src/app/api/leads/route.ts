@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/contact/rate-limit";
 import { deliverLead } from "@/lib/leads/deliver";
 import { normalizeLead, validateLead } from "@/lib/leads/schema";
 
@@ -8,23 +9,10 @@ export const dynamic = "force-dynamic";
 /** Campo trampa. Una persona nunca lo ve ni lo llena. */
 const HONEYPOT_FIELD = "empresa_web";
 
-// Límite simple por IP en memoria de la instancia (5 envíos / 10 min). No es global entre
-// instancias serverless; basta como freno básico junto con el honeypot y Turnstile.
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
-}
-
 async function verifyTurnstile(token: unknown, ip: string): Promise<boolean> {
+  const required = process.env.LEADS_REQUIRE_TURNSTILE === "true";
   const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return true; // Integración lista; se activa al definir la clave.
+  if (!secret) return !required;
   if (typeof token !== "string" || !token) return false;
   try {
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -52,8 +40,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, id: randomUUID() });
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (rateLimited(ip)) {
+  const ip =
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown";
+  if (!(await checkRateLimit(ip))) {
     return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
   }
 
@@ -61,6 +52,10 @@ export async function POST(request: Request) {
   const errors = validateLead(lead);
   if (Object.keys(errors).length > 0) {
     return NextResponse.json({ ok: false, error: "validation", fields: errors }, { status: 422 });
+  }
+
+  if (process.env.LEADS_REQUIRE_TURNSTILE === "true" && !process.env.TURNSTILE_SECRET_KEY) {
+    return NextResponse.json({ ok: false, error: "turnstile_unavailable" }, { status: 503 });
   }
 
   if (!(await verifyTurnstile(raw.turnstileToken, ip))) {
