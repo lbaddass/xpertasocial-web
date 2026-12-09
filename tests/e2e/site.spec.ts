@@ -40,9 +40,12 @@ test.describe("Navegación principal", () => {
 test.describe("Redirecciones y URLs retiradas", () => {
   const redirects: [string, string, number][] = [
     ["/piso-1-infraestructura", "/diseno-paginas-web", 308],
-    ["/piso-2-contenido-ia", "/#seo-geo-aeo", 307],
-    ["/catalogo-ia", "/#soluciones", 307],
-    ["/perfil", "/", 307],
+    ["/piso-2-contenido-ia", "/seo-geo-aeo", 308],
+    ["/piso-3-sistemas", "/sistemas", 308],
+    ["/catalogo-ia", "/#paquetes", 308],
+    ["/perfil-corporativo", "/como-trabajamos", 308],
+    ["/perfil/sobre-mi", "/como-trabajamos", 308],
+    ["/perfil", "/como-trabajamos", 308],
     ["/jluisgarciaor", "/", 307],
   ];
   for (const [from, to, status] of redirects) {
