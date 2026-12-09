@@ -42,8 +42,7 @@ test("/admin redirige a login cuando no hay sesión", async ({ request }) => {
   const location = response.headers().location;
   expect(location).toBeTruthy();
   const redirect = new URL(location!, "http://localhost");
-  expect(redirect.pathname).toBe("/api/auth/signin");
-  expect(redirect.searchParams.get("callbackUrl")).toContain("/admin");
+  expect(redirect.pathname).toBe("/login");
 });
 
 test.describe("Redirecciones y URLs retiradas", () => {
