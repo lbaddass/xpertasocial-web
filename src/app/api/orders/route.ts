@@ -4,6 +4,7 @@ import { verifyTurnstile } from "@/lib/orders/turnstile";
 import { jsonResponse, errorResponse, requireCheckoutRuntime, verifyPostOrigin, idempotencyStart, idempotencyComplete, ORDER_RESPONSE_HEADERS, readRequestBodyLimited } from "@/lib/orders/http";
 import { toPublicOrderDto } from "@/lib/orders/dto";
 import { enforceOrderRateLimit } from "@/lib/orders/adapters/rate-limit";
+import { checkoutTaxConfigFromEnv } from "@/config/checkout";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export async function POST(request: Request): Promise<Response> {
       store: services.store,
       customer: parsed.data.customer,
       cart: parsed.data.cart,
+      taxConfig: checkoutTaxConfigFromEnv(env),
       emailProvider: services.email,
       emailBudgetCounter: services.emailBudgetCounter,
       dailyEmailBudget: services.dailyEmailBudget,

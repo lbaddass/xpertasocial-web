@@ -74,7 +74,31 @@ export const AUDIT_CREDIT_ELIGIBILITY: Readonly<Record<string, readonly string[]
 
 export type BankTaxMode = "none" | "mxn_rate";
 
-export function taxRateForCurrency(currency: Currency, usdMode: BankTaxMode = CHECKOUT_DEFAULTS.taxUsdMode): number {
-  if (currency === "MXN") return CHECKOUT_DEFAULTS.taxMxnRate;
-  return usdMode === "mxn_rate" ? CHECKOUT_DEFAULTS.taxMxnRate : 0;
+export type CheckoutTaxConfig = Readonly<{ mxnRate: number; usdMode: BankTaxMode }>;
+
+/** Resolves the tax policy for a runtime without coupling pricing to Node or a platform API. */
+export function checkoutTaxConfigFromEnv(env: { TAX_MODE_MXN?: string; TAX_MODE_USD?: string } = {}): CheckoutTaxConfig {
+  const rawMxn = env.TAX_MODE_MXN?.trim().toLowerCase();
+  let mxnRate = CHECKOUT_DEFAULTS.taxMxnRate;
+  if (rawMxn) {
+    if (rawMxn === "none") mxnRate = 0;
+    else {
+      const numeric = Number(rawMxn.endsWith("%") ? rawMxn.slice(0, -1) : rawMxn);
+      const rate = rawMxn.endsWith("%") || numeric > 1 ? numeric / 100 : numeric;
+      if (!Number.isFinite(rate) || rate < 0 || rate > 1) throw new Error("invalid_tax_mode_mxn");
+      mxnRate = rate;
+    }
+  }
+
+  const usdMode = (env.TAX_MODE_USD?.trim().toLowerCase() || CHECKOUT_DEFAULTS.taxUsdMode) as BankTaxMode;
+  if (usdMode !== "none" && usdMode !== "mxn_rate") throw new Error("invalid_tax_mode_usd");
+  return { mxnRate, usdMode };
+}
+
+export function taxRateForCurrency(
+  currency: Currency,
+  config: CheckoutTaxConfig = { mxnRate: CHECKOUT_DEFAULTS.taxMxnRate, usdMode: CHECKOUT_DEFAULTS.taxUsdMode },
+): number {
+  if (currency === "MXN") return config.mxnRate;
+  return config.usdMode === "mxn_rate" ? config.mxnRate : 0;
 }

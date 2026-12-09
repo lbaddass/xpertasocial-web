@@ -15,6 +15,7 @@ import {
   SOFT_OVERLAPS,
   WEB_PROJECT_SKUS,
   taxRateForCurrency,
+  type CheckoutTaxConfig,
 } from "@/config/checkout";
 import { applyRateCents, toCents } from "./money";
 
@@ -263,7 +264,7 @@ function buildCharges(lines: PricedCartLine[], mode: CheckoutMode): ScheduledCha
 
 export function priceCart(
   input: readonly CartLineInput[],
-  options: { credits?: readonly AuditCredit[]; now?: Date; groupId?: string; usdTaxMode?: "none" | "mxn_rate" } = {},
+  options: { credits?: readonly AuditCredit[]; now?: Date; groupId?: string; taxConfig?: CheckoutTaxConfig } = {},
 ): CartPricingResult {
   const { lines: cart, notices, errors, savingsCents } = resolveCart(input);
   if (errors.length > 0 || cart.size === 0) return { orders: [], notices, errors, savingsCents };
@@ -337,7 +338,7 @@ export function priceCart(
       ? null
       : pricedLines.reduce((sum, line) => sum + (line.product.checkout?.taxable ? line.lineCents ?? 0 : 0), 0);
     const taxableBase = taxableSubtotal === null ? null : Math.max(0, taxableSubtotal - creditCents);
-    const taxCents = taxableBase === null ? null : applyRateCents(taxableBase, taxRateForCurrency(currency, options.usdTaxMode));
+    const taxCents = taxableBase === null ? null : applyRateCents(taxableBase, taxRateForCurrency(currency, options.taxConfig));
     const totalCents = subtotal === null || taxCents === null ? null : Math.max(0, subtotal - creditCents) + taxCents;
     const indicativeAmount = pricedLines.reduce((sum, line) => sum + (line.indicativeCents ?? 0), 0);
     const hasIndicative = pricedLines.some((line) => line.indicativeCents !== null);

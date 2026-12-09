@@ -8,6 +8,8 @@ import type { EmailProvider, IdempotencyStore, OrderStore, ProofStorage, ReplayS
 export type RuntimeEnv = {
   APP_ENV?: string;
   NEXT_PUBLIC_CHECKOUT_ENABLED?: string;
+  TAX_MODE_MXN?: string;
+  TAX_MODE_USD?: string;
   ORDERS_STORE?: string;
   ORDERS_APPS_SCRIPT_URL?: string;
   ORDERS_HMAC_SECRET?: string;

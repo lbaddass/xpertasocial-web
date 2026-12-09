@@ -5,6 +5,7 @@ import { OrderRequestError } from "./errors";
 import { canTransition } from "./state";
 import { LogEmailProvider } from "./email";
 import { getDailyEmailBudget } from "./email-budget";
+import { CHECKOUT_DEFAULTS, type CheckoutTaxConfig } from "@/config/checkout";
 import type { DailyEmailBudget, EmailBudgetCounter, EmailProvider, NewOrder, Order, OrderCustomer, OrderStatus, OrderStore, QuoteTerms } from "./types";
 
 const defaultEmailProvider = new LogEmailProvider();
@@ -20,13 +21,14 @@ export async function createOrderRecord(options: {
   customer: OrderCustomer;
   cart: Array<{ sku: string; qty?: number }>;
   credits?: readonly AuditCredit[];
+  taxConfig?: CheckoutTaxConfig;
   now?: Date;
   emailProvider?: EmailProvider;
   emailBudgetCounter?: EmailBudgetCounter;
   dailyEmailBudget?: DailyEmailBudget;
 }): Promise<{ order: Order; token: string }> {
   const now = options.now ?? new Date();
-  const pricing = priceCart(options.cart, { credits: options.credits, now });
+  const pricing = priceCart(options.cart, { credits: options.credits, now, taxConfig: options.taxConfig });
   if (pricing.errors.length || !pricing.orders.length) throw new OrderRequestError(422, "invalid_cart");
   const status: OrderStatus = pricing.orders.every((item) => item.mode === "pay_now") ? "esperando_pago" : "solicitud";
   const { token, tokenHash } = await createOrderToken();
@@ -45,7 +47,7 @@ export async function createOrderRecord(options: {
       cart: structuredClone(options.cart),
       pricing,
       proofs: [],
-      expiresAt: new Date(now.getTime() + 72 * 60 * 60 * 1000).toISOString(),
+      expiresAt: new Date(now.getTime() + CHECKOUT_DEFAULTS.expiryHours * 60 * 60 * 1000).toISOString(),
     };
     break;
   }

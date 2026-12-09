@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { priceCart, splitFixedFromQuote, type AuditCredit } from "@/lib/checkout/pricing";
+import { checkoutTaxConfigFromEnv } from "@/config/checkout";
 
 const now = new Date("2026-11-29T12:00:00.000Z");
 const paidCredit = (overrides: Partial<AuditCredit> = {}): AuditCredit => ({
@@ -172,11 +173,18 @@ describe("checkout pricing rules", () => {
     expect(project.charges.every((charge) => charge.amountCents === null)).toBe(true);
   });
 
-  it("uses the configurable USD tax mode while defaulting USD to no tax", () => {
+  it("uses configured tax modes, defaulting MXN to 16% and USD to none", () => {
     const noTax = priceCart([{ sku: "amazon-arranque" }], { now }).orders[0]!;
-    const taxable = priceCart([{ sku: "amazon-arranque" }], { now, usdTaxMode: "mxn_rate" }).orders[0]!;
+    const taxable = priceCart([{ sku: "amazon-arranque" }], { now, taxConfig: checkoutTaxConfigFromEnv({ TAX_MODE_USD: "mxn_rate" }) }).orders[0]!;
     expect(noTax.taxCents).toBe(0);
     expect(taxable.taxCents).toBe(7_200);
     expect(taxable.totalCents).toBe(52_200);
+
+    const mxnDefault = priceCart([{ sku: "google-kit" }], { now }).orders[0]!;
+    expect(mxnDefault.taxCents).toBe(72_000);
+    expect(checkoutTaxConfigFromEnv()).toEqual({ mxnRate: 0.16, usdMode: "none" });
+    expect(checkoutTaxConfigFromEnv({ TAX_MODE_MXN: "8%", TAX_MODE_USD: "none" })).toEqual({ mxnRate: 0.08, usdMode: "none" });
+    expect(() => checkoutTaxConfigFromEnv({ TAX_MODE_MXN: "200%" })).toThrow("invalid_tax_mode_mxn");
+    expect(() => checkoutTaxConfigFromEnv({ TAX_MODE_USD: "invalid" })).toThrow("invalid_tax_mode_usd");
   });
 });
