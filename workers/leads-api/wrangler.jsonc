@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "xpertasocial-leads-api-preview",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "vars": {
+    "TURNSTILE_MODE": "mock",
+    "RESEND_MODE": "mock",
+    "CORS_ORIGINS": "http://localhost:8787,https://xpertasocial-static-split.workers.dev"
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": true } }
+}
