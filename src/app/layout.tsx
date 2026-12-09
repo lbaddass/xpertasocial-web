@@ -92,7 +92,7 @@ export default function RootLayout({
           </AuthProvider>
         </ThemeProvider>
         <AttributionCapture />
-        <Analytics />
+        {process.env.VERCEL === "1" ? <Analytics /> : null}
       </body>
     </html>
   );
