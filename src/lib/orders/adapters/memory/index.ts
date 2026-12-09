@@ -1,7 +1,7 @@
 import { assertTransition } from "../../state";
 import type {
-  EmailMessage, EmailProvider, IdempotencyStore, NewOrder, Order, OrderEvent, OrderProof,
-  OrderStatus, OrderStore, ProofMetadata, ProofStorage, RateLimitStore, ReplayStore,
+  EmailBudgetCategory, EmailBudgetCounter, IdempotencyStore, NewOrder, Order, OrderEvent, OrderProof,
+  OrderStatus, OrderStore, ProofMetadata, ProofStorage, QuoteTerms, RateLimitStore, ReplayStore,
 } from "../../types";
 
 export class InMemoryOrderStore implements OrderStore {
@@ -14,7 +14,7 @@ export class InMemoryOrderStore implements OrderStore {
     if ([...this.orders.values()].some((order) => order.code === input.code)) throw new Error("duplicate_code");
     if ([...this.orders.values()].some((order) => order.reference === input.reference)) throw new Error("duplicate_reference");
     const now = new Date().toISOString();
-    const order: Order = { ...structuredClone(input), id: crypto.randomUUID(), proofs: input.proofs ?? [], createdAt: now, updatedAt: now };
+    const order: Order = { ...structuredClone(input), id: crypto.randomUUID(), proofs: input.proofs ?? [], completedMilestones: input.completedMilestones ?? [], createdAt: now, updatedAt: now };
     this.orders.set(order.id, order);
     this.byTokenHash.set(order.tokenHash, order.id);
     this.events.push({ id: crypto.randomUUID(), orderId: order.id, type: "order_created", at: now, metadata: { status: order.status, currencies: order.pricing.orders.map((item) => item.currency).join(",") } });
@@ -24,6 +24,11 @@ export class InMemoryOrderStore implements OrderStore {
   async getByTokenHash(tokenHash: string): Promise<Order | null> {
     const id = this.byTokenHash.get(tokenHash);
     return id ? structuredClone(this.orders.get(id) ?? null) : null;
+  }
+
+  async getById(orderId: string): Promise<Order | null> {
+    const order = this.orders.get(orderId);
+    return order ? structuredClone(order) : null;
   }
 
   async getByCode(code: string): Promise<Order | null> {
@@ -46,6 +51,27 @@ export class InMemoryOrderStore implements OrderStore {
     const updated = { ...order, status: next, updatedAt: at };
     this.orders.set(orderId, updated);
     this.events.push({ id: crypto.randomUUID(), orderId, type: eventType, at, metadata: { from: order.status, to: next } });
+    return structuredClone(updated);
+  }
+
+  async saveQuote(orderId: string, quote: QuoteTerms, at: string): Promise<Order> {
+    const order = this.orders.get(orderId);
+    if (!order) throw new Error("order_not_found");
+    assertTransition(order.status, "cotizacion_enviada");
+    const updated: Order = { ...order, quote: structuredClone(quote), status: "cotizacion_enviada", updatedAt: at };
+    this.orders.set(orderId, updated);
+    this.events.push({ id: crypto.randomUUID(), orderId, type: "quote_sent", at, metadata: { amountCents: quote.finalAmountCents, currency: quote.currency, depositPct: quote.depositPct, eta: quote.eta, scope: quote.scope } });
+    return structuredClone(updated);
+  }
+
+  async recordMilestone(orderId: string, milestone: string, at: string): Promise<Order> {
+    const order = this.orders.get(orderId);
+    if (!order) throw new Error("order_not_found");
+    if (!["pagado", "onboarding", "activo"].includes(order.status)) throw new Error("milestone_not_allowed");
+    if (order.completedMilestones?.includes(milestone)) throw new Error("milestone_already_advanced");
+    const updated: Order = { ...order, completedMilestones: [...(order.completedMilestones ?? []), milestone], updatedAt: at };
+    this.orders.set(orderId, updated);
+    this.events.push({ id: crypto.randomUUID(), orderId, type: "milestone_advanced", at, metadata: { milestone } });
     return structuredClone(updated);
   }
 
@@ -127,7 +153,13 @@ export class InMemoryProofStorage implements ProofStorage {
   getContentType(key: string): OrderProof["mediaType"] | null { return this.files.get(key)?.contentType ?? null; }
 }
 
-export class LogEmailProvider implements EmailProvider {
-  readonly sent: EmailMessage[] = [];
-  async sendOrder(message: EmailMessage): Promise<void> { this.sent.push(structuredClone(message)); }
+export class InMemoryEmailBudgetCounter implements EmailBudgetCounter {
+  private readonly used = new Map<string, number>();
+  async consume(category: EmailBudgetCategory, day: string, limit: number): Promise<boolean> {
+    const key = `${day}:${category}`;
+    const current = this.used.get(key) ?? 0;
+    if (current >= limit) return false;
+    this.used.set(key, current + 1);
+    return true;
+  }
 }

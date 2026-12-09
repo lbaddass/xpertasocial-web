@@ -1,5 +1,5 @@
 import { assertTransition } from "../../state";
-import type { IdempotencyStore, NewOrder, Order, OrderEvent, OrderStatus, OrderStore, ProofMetadata, ReplayStore } from "../../types";
+import type { IdempotencyStore, NewOrder, Order, OrderEvent, OrderStatus, OrderStore, ProofMetadata, QuoteTerms, ReplayStore } from "../../types";
 
 export interface D1Result<T = unknown> { results?: T[]; success?: boolean; meta?: { changes?: number }; }
 export interface D1Statement {
@@ -15,7 +15,7 @@ export class D1OrderStore implements OrderStore {
 
   async create(input: NewOrder): Promise<Order> {
     const now = new Date().toISOString();
-    const order: Order = { ...input, id: crypto.randomUUID(), proofs: input.proofs ?? [], createdAt: now, updatedAt: now };
+    const order: Order = { ...input, id: crypto.randomUUID(), proofs: input.proofs ?? [], completedMilestones: input.completedMilestones ?? [], createdAt: now, updatedAt: now };
     const statements: D1Statement[] = [this.db.prepare(`INSERT INTO orders (id, code, reference, token_hash, status, payload, created_at, updated_at, expires_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(order.id, order.code, order.reference, order.tokenHash, order.status, JSON.stringify(order), now, now, order.expiresAt)];
@@ -58,6 +58,11 @@ export class D1OrderStore implements OrderStore {
     return row ? JSON.parse(row.payload) as Order : null;
   }
 
+  async getById(orderId: string): Promise<Order | null> {
+    const row = await this.db.prepare("SELECT payload FROM orders WHERE id = ?").bind(orderId).first<{ payload: string }>();
+    return row ? JSON.parse(row.payload) as Order : null;
+  }
+
   async getByCode(code: string): Promise<Order | null> {
     const row = await this.db.prepare("SELECT payload FROM orders WHERE code = ?").bind(code).first<{ payload: string }>();
     return row ? JSON.parse(row.payload) as Order : null;
@@ -84,6 +89,41 @@ export class D1OrderStore implements OrderStore {
         .bind(crypto.randomUUID(), orderId, eventType, at, JSON.stringify({ from: row.status, to: next }), orderId, next),
     ]);
     if (result[0]?.meta?.changes !== 1 || result[1]?.meta?.changes !== 1) throw new Error("concurrent_order_transition");
+    return order;
+  }
+
+  async saveQuote(orderId: string, quote: QuoteTerms, at: string): Promise<Order> {
+    const row = await this.db.prepare("SELECT payload, status FROM orders WHERE id = ?").bind(orderId).first<{ payload: string; status: OrderStatus }>();
+    if (!row) throw new Error("order_not_found");
+    assertTransition(row.status, "cotizacion_enviada");
+    const order = { ...(JSON.parse(row.payload) as Order), quote, status: "cotizacion_enviada" as const, updatedAt: at };
+    const eventId = crypto.randomUUID();
+    const result = await this.db.batch([
+      this.db.prepare("UPDATE orders SET status = ?, payload = ?, updated_at = ? WHERE id = ? AND status = ?")
+        .bind(order.status, JSON.stringify(order), at, orderId, row.status),
+      this.db.prepare("INSERT INTO order_events (id, order_id, event_type, at, metadata_json) SELECT ?, ?, 'quote_sent', ?, ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'cotizacion_enviada' AND updated_at = ?) AND NOT EXISTS (SELECT 1 FROM order_events WHERE order_id = ? AND event_type = 'quote_sent' AND at = ?)")
+        .bind(eventId, orderId, at, JSON.stringify({ amountCents: quote.finalAmountCents, currency: quote.currency, depositPct: quote.depositPct, eta: quote.eta, scope: quote.scope }), orderId, at, orderId, at),
+    ]);
+    if (result[0]?.meta?.changes !== 1 || result[1]?.meta?.changes !== 1) throw new Error("concurrent_order_transition");
+    return order;
+  }
+
+  async recordMilestone(orderId: string, milestone: string, at: string): Promise<Order> {
+    const row = await this.db.prepare("SELECT payload, status FROM orders WHERE id = ?").bind(orderId).first<{ payload: string; status: OrderStatus }>();
+    if (!row) throw new Error("order_not_found");
+    if (!["pagado", "onboarding", "activo"].includes(row.status)) throw new Error("milestone_not_allowed");
+    const previous = JSON.parse(row.payload) as Order;
+    if (previous.completedMilestones?.includes(milestone)) throw new Error("milestone_already_advanced");
+    const order = { ...previous, completedMilestones: [...(previous.completedMilestones ?? []), milestone], updatedAt: at };
+    const payload = JSON.stringify(order);
+    const eventId = crypto.randomUUID();
+    const result = await this.db.batch([
+      this.db.prepare("UPDATE orders SET payload = ?, updated_at = ? WHERE id = ? AND status = ? AND payload = ?")
+        .bind(payload, at, orderId, row.status, row.payload),
+      this.db.prepare("INSERT INTO order_events (id, order_id, event_type, at, metadata_json) SELECT ?, ?, 'milestone_advanced', ?, ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND payload = ?) AND NOT EXISTS (SELECT 1 FROM order_events WHERE order_id = ? AND event_type = 'milestone_advanced' AND json_extract(metadata_json, '$.milestone') = ?)")
+        .bind(eventId, orderId, at, JSON.stringify({ milestone }), orderId, payload, orderId, milestone),
+    ]);
+    if (result[0]?.meta?.changes !== 1 || result[1]?.meta?.changes !== 1) throw new Error("concurrent_milestone_update");
     return order;
   }
 

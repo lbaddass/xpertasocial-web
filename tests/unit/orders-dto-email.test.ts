@@ -41,14 +41,14 @@ describe("email adapter", () => {
     expect(html).not.toContain("CLABE");
     const fetcher = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     const provider = new ResendEmailProvider("synthetic-test-key", "Xperta <test@example.invalid>", fetcher);
-    await provider.sendOrder({ to: "x@example.invalid", code: "XS-2612-0001", amountSummary: "MXN 1.00", link: "https://example.invalid/order" });
+    await provider.send({ kind: "order_confirmation", to: "x@example.invalid", code: "XS-2612-0001", amountSummary: "MXN 1.00", link: "https://example.invalid/order" });
     expect(fetcher).toHaveBeenCalledWith("https://api.resend.com/emails", expect.objectContaining({ method: "POST" }));
   });
 
   it("records email_failed without PII if a provider errors", async () => {
     const store = new InMemoryOrderStore();
     const { order } = await createOrderRecord({ store, customer: { name: "Synthetic", company: "Test", email: "test@example.invalid", whatsapp: "+5215555555555" }, cart: [{ sku: "google-essential" }] });
-    const sent = await sendOrderNotification(store, order, { sendOrder: async () => { throw new Error("synthetic failure"); } });
+    const sent = await sendOrderNotification(store, order, { name: "log", send: async () => { throw new Error("synthetic failure"); } });
     expect(sent).toBe(false);
     const event = store.getEventsForTest(order.id).at(-1);
     expect(event?.type).toBe("email_failed");

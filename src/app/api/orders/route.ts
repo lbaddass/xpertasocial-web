@@ -24,7 +24,14 @@ export async function POST(request: Request): Promise<Response> {
     if (idem.cached) {
       return jsonResponse(JSON.parse(idem.cached), 200);
     }
-    const created = await createOrderRecord({ store: services.store, customer: parsed.data.customer, cart: parsed.data.cart });
+    const created = await createOrderRecord({
+      store: services.store,
+      customer: parsed.data.customer,
+      cart: parsed.data.cart,
+      emailProvider: services.email,
+      emailBudgetCounter: services.emailBudgetCounter,
+      dailyEmailBudget: services.dailyEmailBudget,
+    });
     const dto = toPublicOrderDto(created.order, env);
     await idempotencyComplete(services, idem.key, JSON.stringify(dto));
     return jsonResponse(dto, 201, { ...ORDER_RESPONSE_HEADERS, "X-Order-Token": created.token, "Access-Control-Expose-Headers": "X-Order-Token" });

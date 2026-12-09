@@ -29,9 +29,6 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: process.cwd(),
   reactCompiler: true,
-  experimental: {
-    turbopackUseSystemTlsCerts: true,
-  },
   async redirects() {
     return legacyRedirects;
   },

@@ -21,4 +21,8 @@ OpenNext no expone `scheduled()` al Route Handler. La opción propuesta para 2B 
 
 ## Proveedores y costo
 
-En 2A se usa almacenamiento en memoria solo en modo no productivo explícito, `APP_ENV` definido y `ORDERS_STORE=memory`. En producción, si falta un almacén persistente, las rutas regresan 503 genérico. El adaptador de Resend se prueba con `fetch` simulado, pero no se conecta al runtime. Tampoco se aprovisionan D1/R2, Turnstile ni tareas programadas.
+En 2A se usa almacenamiento en memoria solo en modo no productivo explícito, `APP_ENV` definido y `ORDERS_STORE=memory`. En producción, si falta un almacén persistente, las rutas regresan 503 genérico. El flujo guarda el pedido antes de despachar correo: el proveedor `log` es el predeterminado; `RESEND_EMAIL_ENABLED=true` opta explícitamente al adaptador REST de Resend. `email_queued` se registra antes del envío y un error genera `email_failed` sin revertir el pedido. Los correos no contienen datos bancarios.
+
+El presupuesto configurable predeterminado es `DAILY_ORDER_EMAIL_BUDGET=80` y `DAILY_LEAD_EMAIL_BUDGET=20`. `EmailBudgetCounter` es una interfaz y la implementación actual en memoria sirve solo como prototipo; no es un límite confiable entre isolates ni se restablece con durabilidad. La cuota de leads está definida pero aún no se consume desde el flujo de contacto.
+
+`src/lib/orders/hmac.ts` permanece como helper independiente probado y no está conectado a ninguna ruta. El endpoint interno firmado solo se evaluaría si se elige el plan alterno con Apps Script, que requeriría una verificación autenticada en ese origen. No hay endpoint administrativo de cotizaciones: `createOrderWorkflow` implementa acciones de dominio para enviar cotización, marcar pago/entrega y avanzar hitos; HTTP, autenticación y UI quedan pendientes de la decisión de arquitectura. Tampoco se aprovisionan D1/R2 ni tareas programadas.

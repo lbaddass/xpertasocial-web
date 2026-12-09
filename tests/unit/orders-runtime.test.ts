@@ -13,6 +13,14 @@ describe("order runtime fail-closed selection", () => {
     expect(getOrderRuntime({ APP_ENV: "test", ORDERS_STORE: "memory" })?.store).toBeTruthy();
   });
 
+  it("uses log email and split daily budgets unless Resend is explicitly enabled", () => {
+    const defaults = getOrderRuntime({ APP_ENV: "test", ORDERS_STORE: "memory" });
+    expect(defaults?.email.name).toBe("log");
+    expect(defaults?.dailyEmailBudget).toEqual({ orders: 80, leads: 20 });
+    const resend = getOrderRuntime({ APP_ENV: "test", ORDERS_STORE: "memory", RESEND_EMAIL_ENABLED: "true", RESEND_API_KEY: "synthetic-key", RESEND_FROM: "Xperta <test@example.invalid>" });
+    expect(resend?.email.name).toBe("resend");
+  });
+
   it("does not silently select a store when checkout lacks a real backend", () => {
     expect(getOrderRuntime({ APP_ENV: "production", ORDERS_STORE: "" })).toBeNull();
     expect(getOrderRuntime({ APP_ENV: "production", ORDERS_STORE: "apps-script" })?.store).toBeTruthy();

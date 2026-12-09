@@ -1,6 +1,8 @@
 import { D1Database, D1IdempotencyStore, D1OrderStore, D1ReplayStore } from "./d1";
 import { AppsScriptOrderStore } from "./apps-script";
-import { InMemoryIdempotencyStore, InMemoryOrderStore, InMemoryProofStorage, InMemoryReplayStore, LogEmailProvider } from "./memory";
+import { InMemoryEmailBudgetCounter, InMemoryIdempotencyStore, InMemoryOrderStore, InMemoryProofStorage, InMemoryReplayStore } from "./memory";
+import { createEmailProvider } from "../email";
+import { getDailyEmailBudget } from "../email-budget";
 import type { EmailProvider, IdempotencyStore, OrderStore, ProofStorage, ReplayStore } from "../types";
 
 export type RuntimeEnv = {
@@ -13,7 +15,9 @@ export type RuntimeEnv = {
   TURNSTILE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
-  EMAIL_PROVIDER?: string;
+  RESEND_EMAIL_ENABLED?: string;
+  DAILY_ORDER_EMAIL_BUDGET?: string;
+  DAILY_LEAD_EMAIL_BUDGET?: string;
   BANK_MXN_BENEFICIARY?: string;
   BANK_MXN_BANK?: string;
   BANK_MXN_CLABE?: string;
@@ -43,7 +47,7 @@ const memoryRuntime = {
   idempotency: new InMemoryIdempotencyStore(),
   replay: new InMemoryReplayStore(),
   proofs: new InMemoryProofStorage(),
-  email: new LogEmailProvider(),
+  emailBudgetCounter: new InMemoryEmailBudgetCounter(),
 };
 
 export type OrderRuntime = {
@@ -52,7 +56,17 @@ export type OrderRuntime = {
   replay: ReplayStore;
   proofs: ProofStorage;
   email: EmailProvider;
+  emailBudgetCounter: InMemoryEmailBudgetCounter;
+  dailyEmailBudget: ReturnType<typeof getDailyEmailBudget>;
 };
+
+function emailRuntime(env: RuntimeEnv) {
+  return {
+    email: createEmailProvider({ resendEnabled: env.RESEND_EMAIL_ENABLED, apiKey: env.RESEND_API_KEY, from: env.RESEND_FROM }),
+    emailBudgetCounter: memoryRuntime.emailBudgetCounter,
+    dailyEmailBudget: getDailyEmailBudget(env),
+  };
+}
 
 export function getOrderRuntime(env = getRuntimeEnv()): OrderRuntime | null {
   const appEnv = env.APP_ENV ?? "production";
@@ -62,11 +76,12 @@ export function getOrderRuntime(env = getRuntimeEnv()): OrderRuntime | null {
     idempotency: memoryRuntime.idempotency,
     replay: memoryRuntime.replay,
     proofs: memoryRuntime.proofs,
-    email: memoryRuntime.email,
+    ...emailRuntime(env),
   };
   if (storeKind === "d1" && env.ORDERS_D1_DATABASE) {
     return {
       ...memoryRuntime,
+      ...emailRuntime(env),
       store: new D1OrderStore(env.ORDERS_D1_DATABASE),
       idempotency: new D1IdempotencyStore(env.ORDERS_D1_DATABASE),
       replay: new D1ReplayStore(env.ORDERS_D1_DATABASE),
@@ -74,7 +89,7 @@ export function getOrderRuntime(env = getRuntimeEnv()): OrderRuntime | null {
   }
   if (storeKind === "apps-script") {
     const store = new AppsScriptOrderStore(env.ORDERS_APPS_SCRIPT_URL);
-    return { ...memoryRuntime, store };
+    return { ...memoryRuntime, ...emailRuntime(env), store };
   }
   return null;
 }
