@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { ThemeProvider } from "./ThemeProvider";
-import AuthProvider from "./AuthProvider";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { Analytics } from "@vercel/analytics/next";
 import { AttributionCapture } from "@/components/contact/AttributionCapture";
@@ -74,10 +73,8 @@ export default function RootLayout({
           ></iframe>
         </noscript>
         <ThemeProvider>
-          <AuthProvider>
-            <GoogleAnalytics />
-            {children}
-          </AuthProvider>
+          <GoogleAnalytics />
+          {children}
         </ThemeProvider>
         <AttributionCapture />
         <Analytics />

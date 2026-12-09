@@ -35,6 +35,13 @@ test.describe("Navegación principal", () => {
     expect(res?.status()).toBe(404);
     await expect(page.getByText("No encontramos esta página.")).toBeVisible();
   });
+
+  test("el panel y el login retirados ya no se publican", async ({ request }) => {
+    for (const path of ["/admin", "/admin/report/prueba", "/login"]) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(404);
+    }
+  });
 });
 
 test.describe("Redirecciones y URLs retiradas", () => {

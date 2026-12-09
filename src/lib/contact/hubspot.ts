@@ -4,7 +4,8 @@ import type { LeadRecord } from "./types";
 const BASE = "https://api.hubapi.com";
 const NOTE_TO_CONTACT = 202; // associationTypeId definido por HubSpot (nota → contacto)
 
-type HsResponse = { ok: boolean; status: number; json: any; text: string };
+type HsJson = { id?: string | number; message?: string };
+type HsResponse = { ok: boolean; status: number; json: HsJson | null; text: string };
 
 async function call(path: string, method: string, body: unknown): Promise<HsResponse> {
   const token = process.env.HUBSPOT_PRIVATE_APP_TOKEN;
@@ -16,9 +17,10 @@ async function call(path: string, method: string, body: unknown): Promise<HsResp
     cache: "no-store",
   });
   const text = await res.text();
-  let json: any = null;
+  let json: HsJson | null = null;
   try {
-    json = text ? JSON.parse(text) : null;
+    const parsed: unknown = text ? JSON.parse(text) : null;
+    if (parsed && typeof parsed === "object") json = parsed as HsJson;
   } catch {
     /* respuesta no JSON */
   }
@@ -72,7 +74,7 @@ export async function upsertHubSpotLead(
   let created = true;
 
   if (create.ok) {
-    contactId = String(create.json.id);
+    contactId = String(create.json?.id);
   } else if (create.status === 409) {
     // El contacto ya existe: HubSpot devuelve su ID en el mensaje.
     const match = /Existing ID:\s*(\d+)/.exec(create.json?.message ?? create.text);
