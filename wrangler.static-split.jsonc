@@ -1,11 +1,24 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "xpertasocial-static-split",
+  "name": "xpertasocial-static-preview",
+  "main": "./workers/static-preview/src/index.ts",
   "compatibility_date": "2026-12-08",
   "workers_dev": true,
+  "vars": {
+    "TURNSTILE_MODE": "mock",
+    "RESEND_MODE": "mock",
+    "CORS_ORIGINS": "http://localhost:8787"
+  },
   "assets": {
     "directory": "./experiments/static-split/out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "invocation_logs": true }
   }
 }

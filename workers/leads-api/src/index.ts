@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { collectFieldErrors, leadSchema } from "../../../src/lib/contact/schema";
 
 type Env = {
   TURNSTILE_MODE?: string;
@@ -9,18 +9,6 @@ type Env = {
   CORS_ORIGINS?: string;
 };
 type Send = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-
-const leadSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  company: z.string().trim().min(1).max(160),
-  email: z.email().max(254),
-  phone: z.string().max(32).optional().default(""),
-  service: z.string().trim().min(1).max(80),
-  message: z.string().max(2000).optional().default(""),
-  consent: z.literal(true),
-  website: z.string().max(200).optional().default(""),
-  turnstileToken: z.string().min(1).max(200),
-});
 
 function corsHeaders(request: Request, env: Env): Headers {
   const origin = request.headers.get("origin");
@@ -52,7 +40,7 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 }
 
-async function sendResend(lead: z.infer<typeof leadSchema>, env: Env, send: Send): Promise<boolean> {
+async function sendResend(lead: { nombre: string; servicio: string }, env: Env, send: Send): Promise<boolean> {
   const mock = env.RESEND_MODE === "mock";
   if (!mock && (!env.RESEND_API_KEY || !env.RESEND_FROM)) return false;
   const to = mock ? "preview@example.invalid" : (env.RESEND_FROM || "");
@@ -63,7 +51,7 @@ async function sendResend(lead: z.infer<typeof leadSchema>, env: Env, send: Send
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
     body: JSON.stringify({
       from, to: [to], subject: mock ? "Simulated lead" : "Solicitud de diagnóstico",
-      html: "<p>" + escapeHtml(lead.name) + " · " + escapeHtml(lead.service) + "</p>",
+      html: "<p>" + escapeHtml(lead.nombre) + " · " + escapeHtml(lead.servicio) + "</p>",
     }),
   });
   return response.ok;
@@ -80,20 +68,24 @@ export async function handleRequest(request: Request, env: Env, send: Send = fet
   let input: unknown;
   try { input = await request.json(); } catch { return json(request, env, { error: "invalid_json" }, 400); }
   if (!input || typeof input !== "object" || Array.isArray(input)) return json(request, env, { error: "invalid_request" }, 422);
-  if (typeof (input as { website?: unknown }).website === "string" && (input as { website: string }).website.length > 0) return json(request, env, { ok: true }, 200);
-  const parsed = leadSchema.safeParse(input);
-  if (!parsed.success) return json(request, env, { error: "invalid_request" }, 422);
+  const raw = input as Record<string, unknown>;
+  if (typeof raw.website === "string" && raw.website.length > 0) return json(request, env, { ok: true }, 200);
+  const turnstileToken = raw.turnstileToken;
+  delete raw.turnstileToken;
+  delete raw.attribution;
+  const parsed = leadSchema.safeParse(raw);
+  if (!parsed.success) return json(request, env, { ok: false, error: "validation", message: "Revisa los campos marcados.", fieldErrors: collectFieldErrors(parsed.error.issues) }, 422);
 
   const sendMock: Send = env.RESEND_MODE === "mock" && send === fetch
     ? async () => Response.json({ id: "synthetic-resend-id" }, { status: 200 })
     : send;
   let verified = false;
-  try { verified = await verifyTurnstile(parsed.data.turnstileToken, env, sendMock); } catch { verified = false; }
-  if (!verified) return json(request, env, { error: "turnstile_failed" }, 403);
+  try { verified = await verifyTurnstile(typeof turnstileToken === "string" ? turnstileToken : "", env, sendMock); } catch { verified = false; }
+  if (!verified) return json(request, env, { ok: false, error: "captcha", message: "No pudimos verificar que eres una persona. Recarga la página e intenta de nuevo." }, 400);
   let sent = false;
   try { sent = await sendResend(parsed.data, env, sendMock); } catch { sent = false; }
-  if (!sent) return json(request, env, { error: "email_unavailable" }, 503);
-  return json(request, env, { ok: true, mode: env.RESEND_MODE === "mock" ? "mock" : "live" }, 201);
+  if (!sent) return json(request, env, { ok: false, error: "delivery_failed", message: "No pudimos registrar tu solicitud en este momento. Envíala por WhatsApp y te respondemos igual." }, 503);
+  return json(request, env, { ok: true, leadId: "XS-TEST", folio: "XS-TEST", whatsappUrl: "", mode: env.RESEND_MODE === "mock" ? "mock" : "live" }, 201);
 }
 
 const worker = { fetch(request: Request, env: Env): Promise<Response> { return handleRequest(request, env); } };
