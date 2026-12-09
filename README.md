@@ -61,3 +61,13 @@ Status: OPERATIONAL 🟢
 Region: MEX-USA
 Build: 2025.11.22
 "
+
+## Límites de hosting evaluados (Vercel Hobby)
+
+Consulta verificada el 9 de diciembre de 2026. El plan Hobby es exclusivamente para uso personal/no comercial; un sitio de servicios que capta pedidos comerciales no debe operar allí bajo esa condición. Los límites documentados relevantes son:
+
+- Cuerpo máximo de petición/respuesta de una Function: 4.5 MB.
+- Duración de Function: hasta 60 s (default 10 s) sin Fluid Compute; con Fluid Compute, hasta 300 s (default 300 s).
+- Despliegues: 100 por día y hasta 32 builds por hora.
+
+Fuentes oficiales: [Hobby plan](https://vercel.com/docs/plans/hobby), [limits](https://vercel.com/docs/limits), [Function limits](https://vercel.com/docs/functions/limitations), consulta del 2026-12-09. Los límites pueden cambiar; verificar antes de configurar una arquitectura de producción. La evaluación de Cloudflare y el Worker de preview no modifican este sitio de producción.
