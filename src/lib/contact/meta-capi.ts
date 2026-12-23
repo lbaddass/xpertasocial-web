@@ -4,6 +4,15 @@ import type { LeadRecord } from "./types";
 
 const sha256 = (v: string) => createHash("sha256").update(v.trim().toLowerCase()).digest("hex");
 
+function sourceUrl(value?: string) {
+  try {
+    const url = new URL(value ?? "");
+    return url.origin + url.pathname;
+  } catch {
+    return undefined;
+  }
+}
+
 type MetaArgs = {
   lead: LeadRecord;
   fbp?: string;
@@ -49,7 +58,7 @@ export async function sendMetaLead({ lead, fbp, fbc }: MetaArgs): Promise<"sent"
         event_time: nowSec,
         event_id: lead.id,
         action_source: "website",
-        event_source_url: lead.pageUrl,
+        event_source_url: sourceUrl(lead.pageUrl),
         user_data,
         custom_data: { content_name: lead.servicio, content_category: lead.plan || undefined },
       },

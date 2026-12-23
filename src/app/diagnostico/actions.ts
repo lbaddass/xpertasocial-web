@@ -10,6 +10,7 @@ import { attributionSchema, collectFieldErrors, leadSchema } from "@/lib/contact
 import { verifyTurnstile } from "@/lib/contact/turnstile";
 import type { LeadRecord } from "@/lib/contact/types";
 import { leadWhatsappUrl } from "@/lib/contact/whatsapp";
+import { CONSENT_COOKIE, parseConsent } from "@/lib/marketing-consent";
 
 export type SubmitLeadResult =
   | { ok: true; leadId: string; folio: string; whatsappUrl: string }
@@ -76,16 +77,13 @@ export async function submitLead(
 
   const whatsappUrl = leadWhatsappUrl(lead, folio);
 
-  // Las tres integraciones corren en paralelo; ninguna bloquea a las demás.
-  const [crm, mail, meta] = await Promise.allSettled([
+  const [crm, mail] = await Promise.allSettled([
     upsertHubSpotLead(lead),
     sendLeadEmails(lead),
-    sendMetaLead({ lead, fbp: c.get("_fbp")?.value, fbc: c.get("_fbc")?.value }),
   ]);
 
   if (crm.status === "rejected") console.error(`[lead ${folio}] HubSpot`, crm.reason);
   if (mail.status === "rejected") console.error(`[lead ${folio}] Correo`, mail.reason);
-  if (meta.status === "rejected") console.error(`[lead ${folio}] Meta CAPI`, meta.reason);
 
   // El lead cuenta como registrado si quedó en el CRM o llegó el aviso por correo.
   if (crm.status === "rejected" && mail.status === "rejected") {
@@ -96,6 +94,15 @@ export async function submitLead(
         "No pudimos registrar tu solicitud en este momento. Envíala por WhatsApp y te respondemos igual.",
       whatsappUrl,
     };
+  }
+
+  // Solo se comunica una conversión después de registrar el lead y con permiso de publicidad.
+  if (process.env.NEXT_PUBLIC_TRACKING_ENABLED !== "false" && parseConsent(c.get(CONSENT_COOKIE)?.value).marketing) {
+    try {
+      await sendMetaLead({ lead, fbp: c.get("_fbp")?.value, fbc: c.get("_fbc")?.value });
+    } catch {
+      console.error(`[lead ${folio}] Meta CAPI no disponible`);
+    }
   }
 
   return { ok: true, leadId: id, folio, whatsappUrl };

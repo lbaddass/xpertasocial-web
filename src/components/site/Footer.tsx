@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import { conditions } from "@/config/catalog";
 import { site } from "@/config/site";
+import { MeasurementSettingsButton } from "@/components/MeasurementConsent";
 import { PhoneLink, WhatsAppLink } from "./ContactLinks";
 import { Wordmark } from "./Wordmark";
 
@@ -50,6 +51,7 @@ export function Footer() {
             <li>
               <FooterLink href="/aviso-de-privacidad">Aviso de privacidad</FooterLink>
             </li>
+            <li><MeasurementSettingsButton /></li>
           </ul>
         </nav>
 
