@@ -14,7 +14,6 @@ import {
   labelOf,
   type Option,
 } from "@/lib/contact/options";
-import { toE164 } from "@/lib/contact/phone";
 import { STEP_FIELDS, collectFieldErrors, leadSchema } from "@/lib/contact/schema";
 import { leadWhatsappUrl } from "@/lib/contact/whatsapp";
 import { SuccessPanel } from "./SuccessPanel";
@@ -165,7 +164,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
     try {
       const res = await submitLead({ ...values, plan }, token, getAttribution());
       if (res.ok) {
-        pushDataLayer({
+        if (res.leadId !== "ok") pushDataLayer({
           event: "generate_lead",
           lead_id: res.leadId,
           event_id: res.leadId, // mismo ID que Meta CAPI para deduplicar
@@ -173,10 +172,6 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
           plan,
           presupuesto: values.presupuesto,
           canal: values.canal,
-          user_data: {
-            email: values.email.trim().toLowerCase(),
-            phone_number: toE164(values.telefono) || undefined,
-          },
         });
         setSuccess({ folio: res.folio, whatsappUrl: res.whatsappUrl });
         return;

@@ -64,7 +64,7 @@ export function FloatingContact() {
                 <li key={item.key}>
                   {item.external ? <a href={item.href} target="_blank" rel="noopener noreferrer" className={className} onClick={() => track(item.key)}>{content}</a>
                     : item.href.startsWith("tel:") ? <a href={item.href} className={className} onClick={() => track(item.key)}>{content}</a>
-                      : <Link href={item.href} className={className} onClick={() => track(item.key)}>{content}</Link>}
+                      : <Link href={item.href} data-marketing-tracked className={className} onClick={() => track(item.key)}>{content}</Link>}
                 </li>
               );
             })}
