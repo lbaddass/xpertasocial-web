@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ClipboardList, MessageCircle, Phone, X } from "lucide-react";
 import { pushDataLayer } from "@/lib/contact/datalayer";
 import { whatsappUrl } from "@/lib/contact/whatsapp";
@@ -16,6 +17,7 @@ const options = [
 ];
 
 export function FloatingContact() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -39,6 +41,8 @@ export function FloatingContact() {
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
+
+  if (pathname === "/diagnostico") return null;
 
   const track = (channel: string) => {
     pushDataLayer({ event: "contact_click", channel, location: "floating" });
