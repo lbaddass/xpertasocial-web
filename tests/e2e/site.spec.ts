@@ -4,8 +4,8 @@ test.describe("Navegación principal", () => {
   test("Home muestra H1, CTA y precios del catálogo", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Que te encuentren");
-    await expect(page.getByRole("link", { name: "Cotizar mi proyecto" }).first()).toHaveAttribute("href", "/diagnostico");
-    await expect(page.getByText("Desde $7,500").first()).toBeVisible();
+    await expect(page.locator('a[href="/diagnostico#formulario"]').first()).toHaveAttribute("href", "/diagnostico#formulario");
+    await expect(page.getByText("Desde $2,000").first()).toBeVisible();
     await expect(page.getByText("450 USD/mes").first()).toBeVisible();
   });
 
@@ -78,28 +78,30 @@ async function fillValidForm(page: Page, scope = "#contenido") {
 
 test.describe("Formulario de diagnóstico", () => {
   test("envío inválido muestra errores y no envía", async ({ page }) => {
-    let posted = false;
+    const postRequests: string[] = [];
     page.on("request", (r) => {
-      if (r.url().endsWith("/api/leads")) posted = true;
+      if (r.method() === "POST") postRequests.push(r.url());
     });
     await page.goto("/diagnostico");
-    await page.getByRole("button", { name: "Solicitar diagnóstico" }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByText("Elige qué necesitas.")).toBeVisible();
     await expect(page.getByText("Escribe tu nombre.")).toBeVisible();
-    await expect(page.getByText("Necesitamos tu aceptación del aviso de privacidad.")).toBeVisible();
-    expect(posted).toBe(false);
+    await expect(page.getByText("Escribe el nombre de tu negocio.")).toBeVisible();
+    expect(postRequests).toHaveLength(0);
   });
 
   test("envío válido con UTM y gclid llega al servidor y dispara generate_lead una vez", async ({ page }) => {
     // Sin red hacia Google: solo contamos lo que el sitio empuja a dataLayer vía gtag().
-    await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.abort());
+    await page.route(/googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/, (r) => r.abort());
     // El destino se simula en el navegador; no se contactan HubSpot, Resend, webhooks, R2 ni CAPI.
     await page.route("**/api/leads", (route) => route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({ ok: true, delivered: true, id: "e2e-lead-001" }),
     }));
-    await page.goto("/diagnostico?utm_source=google&utm_medium=cpc&utm_campaign=prueba&gclid=TEST123");
-    await fillValidForm(page);
+    await page.context().addCookies([{ name: "xs_measurement_consent", value: "am", url: "http://localhost:3100" }]);
+    await page.goto("/diseno-paginas-web?utm_source=google&utm_medium=cpc&utm_campaign=prueba&gclid=TEST123");
+    await fillValidForm(page, "#cotizar");
 
     const [req] = await Promise.all([
       page.waitForRequest((r) => r.url().endsWith("/api/leads") && r.method() === "POST"),
