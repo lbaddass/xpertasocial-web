@@ -69,8 +69,9 @@ export default function DashboardClient({ targets }: DashboardClientProps) {
         console.log("Job Triggered, waiting for:", jobId);
         setPollingJobId(jobId);
         
-    } catch (e: any) {
-        alert(`❌ Error: ${e.message}`);
+    } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : "Error desconocido";
+        alert(`❌ Error: ${message}`);
         setIsLoading(false);
         setActiveId(null);
     }

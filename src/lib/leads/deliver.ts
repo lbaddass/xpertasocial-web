@@ -1,5 +1,6 @@
 // Solo servidor: lo importa únicamente src/app/api/leads/route.ts.
 import type { LeadInput } from "./schema";
+import { evaluateDelivery, safeDeliveryErrorCode } from "./policy";
 import { site } from "@/config/site";
 
 /**
@@ -9,14 +10,15 @@ import { site } from "@/config/site";
  *  1. CRM: HubSpot (HUBSPOT_PRIVATE_APP_TOKEN) y/o webhook genérico (LEAD_WEBHOOK_URL).
  *  2. Respaldo: Cloudflare R2 (R2_* ya usado por el panel interno) en `leads/AAAA-MM-DD/<id>.json`.
  *  3. Notificación por correo vía Resend (RESEND_API_KEY + LEAD_NOTIFY_EMAIL + LEAD_FROM_EMAIL).
- *  4. Registro en consola solo si LEAD_DESTINATION=log o fuera de producción.
+ *  4. Modo log de desarrollo (metadatos sin payload, no es almacenamiento durable).
  *
  * Éxito = al menos un destino durable (CRM, webhook o R2) confirmó. Si ninguno confirmó, la API
- * responde 503 y el formulario ofrece WhatsApp; el lead completo queda en los logs del servidor.
+ * responde 503 y el formulario conserva los campos y ofrece WhatsApp.
  */
 
 export interface StoredLead extends LeadInput {
   id: string;
+  folio: string;
   receivedAt: string;
   userAgent?: string;
 }
@@ -115,9 +117,9 @@ function r2Attempt(lead: StoredLead): Attempt {
 function logAttempt(lead: StoredLead): Attempt {
   return {
     name: "log",
-    durable: true,
+    durable: false,
     run: async () => {
-      console.info("[lead]", JSON.stringify(lead));
+      console.info("[lead_log_mode]", JSON.stringify({ folio: lead.folio, destination: "log" }));
     },
   };
 }
@@ -156,7 +158,7 @@ function r2Configured(): boolean {
 }
 
 export function logDestinationEnabled(): boolean {
-  return process.env.LEAD_DESTINATION === "log" || process.env.NODE_ENV !== "production";
+  return process.env.LEAD_DESTINATION === "log";
 }
 
 export async function deliverLead(lead: StoredLead): Promise<DeliveryReport> {
@@ -167,23 +169,34 @@ export async function deliverLead(lead: StoredLead): Promise<DeliveryReport> {
   if (logDestinationEnabled()) attempts.push(logAttempt(lead));
 
   const results = await Promise.allSettled(attempts.map((a) => a.run()));
-  const report: DeliveryReport = { delivered: false, durable: [], failed: [], notified: false };
-  results.forEach((r, i) => {
-    const a = attempts[i];
-    if (r.status === "fulfilled") {
-      if (a.durable) report.durable.push(a.name);
-    } else {
-      report.failed.push(a.name);
-      console.error(`[lead] destino ${a.name} falló para ${lead.id}:`, r.reason);
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error("[lead_delivery]", JSON.stringify({
+        folio: lead.folio,
+        destination: attempts[index].name,
+        error_code: safeDeliveryErrorCode(result.reason),
+      }));
     }
   });
-  report.delivered = report.durable.length > 0;
+  const partial = evaluateDelivery(
+    results.map((result, index) => ({
+      name: attempts[index].name,
+      durable: attempts[index].durable,
+      status: result.status,
+    })),
+    false,
+    { production: process.env.NODE_ENV === "production", logMode: process.env.LEAD_DESTINATION === "log" },
+  );
+  const report: DeliveryReport = { ...partial, notified: false };
   report.notified = await sendEmail(lead, report);
   report.delivered ||= report.notified;
 
   if (!report.delivered) {
-    // Último recurso: el lead completo queda en los logs del servidor para recuperarlo a mano.
-    console.error("[lead:UNDELIVERED]", JSON.stringify(lead));
+    console.error("[lead_delivery]", JSON.stringify({
+      folio: lead.folio,
+      destination: "all",
+      error_code: "delivery_unconfirmed",
+    }));
   }
   return report;
 }

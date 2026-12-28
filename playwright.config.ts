@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT || 3100);
+const externalBaseURL = process.env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -8,7 +9,7 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: externalBaseURL || `http://localhost:${PORT}`,
     // Usa el Chrome instalado en el equipo; no descarga navegadores.
     channel: "chrome",
   },
@@ -16,8 +17,8 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
     { name: "mobile", use: { ...devices["Pixel 7"], channel: "chrome" } },
   ],
-  webServer: {
-    // Requiere `npm run build` previo. LEAD_DESTINATION=log registra los leads en consola.
+  webServer: externalBaseURL ? undefined : {
+    // Requiere `npm run build` previo. LEAD_DESTINATION=log es simulación local sin payload.
     command: `npx next start -p ${PORT}`,
     port: PORT,
     reuseExistingServer: false,

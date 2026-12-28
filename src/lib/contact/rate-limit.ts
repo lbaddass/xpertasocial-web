@@ -27,8 +27,8 @@ export async function checkRateLimit(identifier: string): Promise<boolean> {
   try {
     const { success } = await l.limit(identifier);
     return success;
-  } catch (err) {
-    console.error("[lead] Rate limit no disponible", err);
+  } catch {
+    console.error("[lead_security]", JSON.stringify({ destination: "rate_limit", error_code: "provider_unavailable" }));
     return true;
   }
 }
