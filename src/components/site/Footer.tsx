@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import { conditions } from "@/config/catalog";
 import { site } from "@/config/site";
@@ -25,6 +28,19 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
 }
 
 export function Footer() {
+  const pathname = usePathname();
+  if (pathname === "/diagnostico") {
+    return (
+      <footer className="relative border-t border-white/10 bg-void">
+        <div className="mx-auto flex max-w-content flex-wrap items-center gap-x-5 gap-y-2 px-5 py-5 text-sm text-white/75 sm:px-6 lg:px-8 xl:px-12">
+          <Link className="min-h-11 inline-flex items-center underline underline-offset-4" href="/aviso-de-privacidad">Aviso de privacidad</Link>
+          <MeasurementSettingsButton />
+          <a className="min-h-11 inline-flex items-center underline underline-offset-4" href={`mailto:${site.email}`}>{site.email}</a>
+          <PhoneLink placement="diagnostico_footer" className="min-h-11 inline-flex items-center underline underline-offset-4" />
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="relative border-t border-white/10 bg-void pb-8">
       <div className="mx-auto grid max-w-content gap-12 px-5 py-16 sm:px-6 md:grid-cols-[1.3fr_1fr_1.2fr] lg:grid-cols-12 lg:gap-8 lg:px-8 xl:px-12">
