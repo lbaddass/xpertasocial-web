@@ -7,8 +7,8 @@ No se cargan etiquetas en previews salvo que se habiliten expresamente.
 
 ## Configuración de despliegue
 
-Los identificadores públicos predeterminados son el GA4 y el píxel proporcionados
-para el sitio. Se pueden sobrescribir con estas variables de compilación
+Los identificadores públicos predeterminados son GA4 `G-Y4VM4XNER6` y el píxel
+`2810640812666271`. Se pueden sobrescribir con estas variables de compilación
 
 | Variable | Uso |
 | --- | --- |
