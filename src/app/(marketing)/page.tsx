@@ -17,8 +17,8 @@ const coreCommitments = commitments.slice(0, 3);
 export default function HomePage() {
   return <>
     <nav aria-label="Secciones de inicio" className="sticky top-16 z-30 border-b border-white/10 bg-void/95 backdrop-blur-xl lg:top-[72px]">
-      <ul className="mx-auto flex max-w-content gap-2 overflow-x-auto px-5 py-2 sm:px-6 lg:px-8 xl:px-12">
-        {[ ["#por-que", "Por qué"], ["#diagnosticos", "Diagnóstico"], ["#servicios", "Servicios"], ["#paquetes", "Paquetes"], ["#garantias", "Garantías"] ].map(([href, label]) => <li key={href}><a href={href} className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-white/10 px-3 text-xs text-white/70 transition hover:border-neonBlue/50 hover:text-white">{label}</a></li>)}
+      <ul className="mx-auto flex max-w-content gap-1 overflow-x-auto px-3 py-2 sm:gap-2 sm:px-6 lg:px-8 xl:px-12">
+        {[ ["#por-que", "Por qué"], ["#diagnosticos", "Diagnóstico"], ["#servicios", "Servicios"], ["#paquetes", "Paquetes"], ["#garantias", "Garantías"] ].map(([href, label]) => <li key={href}><a href={href} className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-white/10 px-2.5 text-[11px] text-white/75 transition hover:border-neonBlue/50 hover:text-white sm:px-3 sm:text-xs">{label}</a></li>)}
       </ul>
     </nav>
 
