@@ -27,7 +27,7 @@ declare global {
 }
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-Y4VM4XNER6";
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "1882591799730491";
+const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "2810640812666271";
 const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 const ADS_LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL;
 const CAMPAIGN_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
