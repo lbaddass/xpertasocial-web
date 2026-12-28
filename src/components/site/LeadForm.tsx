@@ -12,6 +12,7 @@ import {
 } from "@/config/catalog";
 import { track } from "@/lib/analytics";
 import { normalizeLead, trackingKeys, validateLead, type LeadErrors, type TrackingKey } from "@/lib/leads/schema";
+import { isConfirmedLeadDelivery, sanitizeReferrer } from "@/lib/leads/policy";
 import { WhatsAppLink } from "./ContactLinks";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -35,10 +36,11 @@ function readAttribution(): Partial<Record<TrackingKey, string>> {
   // Primer contacto de la sesión: se conservan UTM/gclid de la página de entrada.
   const merged = {
     landing_page: window.location.pathname,
-    referrer: document.referrer || undefined,
+    referrer: sanitizeReferrer(document.referrer),
     ...stored,
     ...fromUrl,
   };
+  merged.referrer = sanitizeReferrer(merged.referrer);
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
   } catch {
@@ -156,11 +158,17 @@ export function LeadForm({ source, defaultSolution }: { source: string; defaultS
         headers: { "content-type": "application/json" },
         body: JSON.stringify(raw),
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; fields?: LeadErrors; error?: string };
-      if (res.ok && body.ok) {
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        delivered?: boolean;
+        id?: string;
+        fields?: LeadErrors;
+        error?: string;
+      };
+      if (res.ok && body.ok && isConfirmedLeadDelivery(body)) {
         if (!leadSent.current) {
           leadSent.current = true;
-          track("generate_lead", { form: source, solution: lead.solution, lead_id: body.id });
+          track("generate_lead", { form: source, solution: lead.solution, lead_id: body.id, event_id: body.id });
         }
         setStatus("success");
         return;

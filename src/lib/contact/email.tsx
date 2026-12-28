@@ -4,6 +4,7 @@ import { LeadNotificationEmail } from "@/emails/LeadNotificationEmail";
 import { SERVICIOS, labelOf } from "./options";
 import { site } from "@/config/site";
 import type { LeadRecord } from "./types";
+import { safeDeliveryErrorCode } from "@/lib/leads/policy";
 
 /**
  * Manda el aviso interno (crítico) y la confirmación al prospecto (no crítica).
@@ -37,7 +38,11 @@ export async function sendLeadEmails(lead: LeadRecord): Promise<{ confirmOk: boo
     subject: "Recibimos tu solicitud de diagnóstico",
     react: <LeadConfirmationEmail lead={lead} />,
   });
-  if (confirm.error) console.warn("[lead] No se envió la confirmación", confirm.error.message);
+  if (confirm.error) console.warn("[lead_delivery]", JSON.stringify({
+    folio: lead.folio,
+    destination: "resend_confirmation",
+    error_code: safeDeliveryErrorCode(confirm.error),
+  }));
 
   return { confirmOk: !confirm.error };
 }

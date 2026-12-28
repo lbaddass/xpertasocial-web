@@ -1,7 +1,9 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { deliverLead } from "@/lib/leads/deliver";
+import { isHoneypotFilled, sanitizeReferrer } from "@/lib/leads/policy";
 import { normalizeLead, validateLead } from "@/lib/leads/schema";
+import { verifyTurnstile } from "@/lib/contact/turnstile";
 
 export const dynamic = "force-dynamic";
 
@@ -22,23 +24,6 @@ function rateLimited(ip: string): boolean {
   return recent.length > MAX_PER_WINDOW;
 }
 
-async function verifyTurnstile(token: unknown, ip: string): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return true; // Integración lista; se activa al definir la clave.
-  if (typeof token !== "string" || !token) return false;
-  try {
-    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      body: new URLSearchParams({ secret, response: token, remoteip: ip }),
-      signal: AbortSignal.timeout(5000),
-    });
-    const data = (await res.json()) as { success?: boolean };
-    return data.success === true;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
   let raw: Record<string, unknown>;
   try {
@@ -48,8 +33,8 @@ export async function POST(request: Request) {
   }
 
   // Bots: respondemos como si todo hubiera ido bien, sin guardar nada.
-  if (typeof raw[HONEYPOT_FIELD] === "string" && raw[HONEYPOT_FIELD] !== "") {
-    return NextResponse.json({ ok: true, id: randomUUID() });
+  if (isHoneypotFilled(raw[HONEYPOT_FIELD])) {
+    return NextResponse.json({ ok: true, delivered: false, suppressed: true });
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -63,20 +48,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "validation", fields: errors }, { status: 422 });
   }
 
-  if (!(await verifyTurnstile(raw.turnstileToken, ip))) {
+  if (!(await verifyTurnstile(typeof raw.turnstileToken === "string" ? raw.turnstileToken : "", ip))) {
     return NextResponse.json({ ok: false, error: "captcha" }, { status: 400 });
   }
 
+  const id = randomUUID();
   const stored = {
     ...lead,
-    id: randomUUID(),
+    id,
+    folio: `XS-${id.slice(0, 6).toUpperCase()}`,
     receivedAt: new Date().toISOString(),
     userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? undefined,
+    tracking: {
+      ...lead.tracking,
+      referrer: sanitizeReferrer(lead.tracking.referrer),
+    },
   };
 
   const report = await deliverLead(stored);
   if (!report.delivered) {
     return NextResponse.json({ ok: false, error: "delivery_failed" }, { status: 503 });
   }
-  return NextResponse.json({ ok: true, id: stored.id });
+  return NextResponse.json({ ok: true, delivered: true, id: stored.id });
 }

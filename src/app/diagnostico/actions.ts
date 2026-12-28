@@ -11,9 +11,11 @@ import { verifyTurnstile } from "@/lib/contact/turnstile";
 import type { LeadRecord } from "@/lib/contact/types";
 import { leadWhatsappUrl } from "@/lib/contact/whatsapp";
 import { CONSENT_COOKIE, parseConsent } from "@/lib/marketing-consent";
+import { safeDeliveryErrorCode, sanitizeReferrer } from "@/lib/leads/policy";
 
 export type SubmitLeadResult =
-  | { ok: true; leadId: string; folio: string; whatsappUrl: string }
+  | { ok: true; delivered: true; leadId: string; folio: string; whatsappUrl: string }
+  | { ok: true; delivered: false }
   | { ok: false; error: string; fieldErrors?: Record<string, string>; whatsappUrl?: string };
 
 export async function submitLead(
@@ -49,7 +51,7 @@ export async function submitLead(
 
   // Honeypot: respondemos "éxito" al bot sin registrar nada.
   if (data.website) {
-    return { ok: true, leadId: "ok", folio: "XS-OK", whatsappUrl: leadWhatsappUrl(data) };
+    return { ok: true, delivered: false };
   }
 
   if (!(await verifyTurnstile(turnstileToken, ip))) {
@@ -69,8 +71,11 @@ export async function submitLead(
     folio,
     createdAt: new Date().toISOString(),
     telefonoE164: toE164(data.telefono),
-    attribution: attributionSchema.safeParse(attribution).data ?? {},
-    pageUrl: h.get("referer") ?? undefined,
+    attribution: (() => {
+      const parsedAttribution = attributionSchema.safeParse(attribution).data ?? {};
+      return { ...parsedAttribution, referrer: sanitizeReferrer(parsedAttribution.referrer) };
+    })(),
+    pageUrl: sanitizeReferrer(h.get("referer")),
     ip,
     userAgent: h.get("user-agent") ?? undefined,
   };
@@ -82,12 +87,16 @@ export async function submitLead(
     sendLeadEmails(lead),
   ]);
 
-  if (crm.status === "rejected") console.error(`[lead ${folio}] HubSpot`, crm.reason);
-  if (mail.status === "rejected") console.error(`[lead ${folio}] Correo`, mail.reason);
+  if (crm.status === "rejected") {
+    console.error("[lead_delivery]", JSON.stringify({ folio, destination: "hubspot", error_code: safeDeliveryErrorCode(crm.reason) }));
+  }
+  if (mail.status === "rejected") {
+    console.error("[lead_delivery]", JSON.stringify({ folio, destination: "resend", error_code: safeDeliveryErrorCode(mail.reason) }));
+  }
 
   // El lead cuenta como registrado si quedó en el CRM o llegó el aviso por correo.
   if (crm.status === "rejected" && mail.status === "rejected") {
-    console.error(`[lead ${folio}] SIN REGISTRAR`, JSON.stringify(lead));
+    console.error("[lead_delivery]", JSON.stringify({ folio, destination: "all", error_code: "delivery_unconfirmed" }));
     return {
       ok: false,
       error:
@@ -101,9 +110,9 @@ export async function submitLead(
     try {
       await sendMetaLead({ lead, fbp: c.get("_fbp")?.value, fbc: c.get("_fbc")?.value });
     } catch {
-      console.error(`[lead ${folio}] Meta CAPI no disponible`);
+      console.error("[lead_delivery]", JSON.stringify({ folio, destination: "meta_capi", error_code: "provider_error" }));
     }
   }
 
-  return { ok: true, leadId: id, folio, whatsappUrl };
+  return { ok: true, delivered: true, leadId: id, folio, whatsappUrl };
 }

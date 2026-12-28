@@ -17,6 +17,7 @@ import {
 import { STEP_FIELDS, collectFieldErrors, leadSchema } from "@/lib/contact/schema";
 import { leadWhatsappUrl } from "@/lib/contact/whatsapp";
 import { SuccessPanel } from "./SuccessPanel";
+import { isConfirmedLeadDelivery } from "@/lib/leads/policy";
 
 /* Ajusta estas clases a los tokens de tu proyecto. */
 const ACCENT = "#c6ff00";
@@ -163,7 +164,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
     setPending(true);
     try {
       const res = await submitLead({ ...values, plan }, token, getAttribution());
-      if (res.ok) {
+      if (res.ok && res.delivered === true && isConfirmedLeadDelivery(res)) {
         if (res.leadId !== "ok") pushDataLayer({
           event: "generate_lead",
           lead_id: res.leadId,
@@ -174,6 +175,13 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
           canal: values.canal,
         });
         setSuccess({ folio: res.folio, whatsappUrl: res.whatsappUrl });
+        return;
+      }
+      if (res.ok) {
+        setFormError({
+          message: "No pudimos confirmar el registro de tu solicitud. Intenta de nuevo o escríbenos por WhatsApp.",
+          whatsappUrl: leadWhatsappUrl({ ...values, plan }),
+        });
         return;
       }
       setErrors(res.fieldErrors ?? {});

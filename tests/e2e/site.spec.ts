@@ -92,6 +92,12 @@ test.describe("Formulario de diagnóstico", () => {
   test("envío válido con UTM y gclid llega al servidor y dispara generate_lead una vez", async ({ page }) => {
     // Sin red hacia Google: solo contamos lo que el sitio empuja a dataLayer vía gtag().
     await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.abort());
+    // El destino se simula en el navegador; no se contactan HubSpot, Resend, webhooks, R2 ni CAPI.
+    await page.route("**/api/leads", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, delivered: true, id: "e2e-lead-001" }),
+    }));
     await page.goto("/diagnostico?utm_source=google&utm_medium=cpc&utm_campaign=prueba&gclid=TEST123");
     await fillValidForm(page);
 
@@ -118,5 +124,46 @@ test.describe("Formulario de diagnóstico", () => {
     expect(bad.status()).toBe(422);
     const bot = await request.post("/api/leads", { data: { empresa_web: "spam" } });
     expect(bot.status()).toBe(200);
+    await expect(bot.json()).resolves.toMatchObject({ ok: true, delivered: false, suppressed: true });
+  });
+
+  test("un ok genérico sin entrega confirmada no muestra éxito ni dispara Lead", async ({ page }) => {
+    await page.route("**/api/leads", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, id: "generic-ok" }),
+    }));
+    await page.goto("/diseno-paginas-web");
+    await fillValidForm(page, "#cotizar");
+    await page.getByRole("button", { name: "Solicitar diagnóstico" }).click();
+    await expect(page.getByTestId("lead-error")).toContainText("No pudimos registrar tu solicitud");
+    await expect(page.getByTestId("lead-success")).toHaveCount(0);
+    const leads = await page.evaluate(() =>
+      ((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer || [])
+        .map((event) => Array.from(event as ArrayLike<unknown>))
+        .filter((event) => event[0] === "event" && event[1] === "generate_lead"),
+    );
+    expect(leads).toHaveLength(0);
+    await expect(page.getByLabel("Nombre").first()).toHaveValue("Prueba Automatizada");
+  });
+
+  test("fallo total conserva valores y no dispara Lead; ofrece WhatsApp", async ({ page }) => {
+    await page.route("**/api/leads", (route) => route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: false, error: "delivery_failed" }),
+    }));
+    await page.goto("/diseno-paginas-web");
+    await fillValidForm(page, "#cotizar");
+    await page.getByRole("button", { name: "Solicitar diagnóstico" }).click();
+    await expect(page.getByTestId("lead-error")).toContainText("No pudimos registrar tu solicitud");
+    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toBeVisible();
+    await expect(page.getByLabel("Nombre").first()).toHaveValue("Prueba Automatizada");
+    const leads = await page.evaluate(() =>
+      ((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer || [])
+        .map((event) => Array.from(event as ArrayLike<unknown>))
+        .filter((event) => event[0] === "event" && event[1] === "generate_lead"),
+    );
+    expect(leads).toHaveLength(0);
   });
 });

@@ -9,6 +9,7 @@ import {
   solutionOptions,
   timelineOptions,
 } from "@/config/catalog";
+import { sanitizeReferrer } from "./policy";
 
 export const trackingKeys = [
   "utm_source",
@@ -56,7 +57,10 @@ export function normalizeLead(raw: Record<string, unknown>): LeadInput {
   const tracking: Partial<Record<TrackingKey, string>> = {};
   for (const key of trackingKeys) {
     const v = str(trackingRaw[key], 500);
-    if (v) tracking[key] = v;
+    if (v) {
+      const normalized = key === "referrer" ? sanitizeReferrer(v) : v;
+      if (normalized) tracking[key] = normalized;
+    }
   }
   return {
     name: str(raw.name, 120),

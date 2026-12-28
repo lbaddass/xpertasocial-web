@@ -4,7 +4,7 @@ import type { LeadRecord } from "./types";
 const BASE = "https://api.hubapi.com";
 const NOTE_TO_CONTACT = 202; // associationTypeId definido por HubSpot (nota → contacto)
 
-type HsResponse = { ok: boolean; status: number; json: any; text: string };
+type HsResponse = { ok: boolean; status: number; json: unknown; text: string };
 
 async function call(path: string, method: string, body: unknown): Promise<HsResponse> {
   const token = process.env.HUBSPOT_PRIVATE_APP_TOKEN;
@@ -16,7 +16,7 @@ async function call(path: string, method: string, body: unknown): Promise<HsResp
     cache: "no-store",
   });
   const text = await res.text();
-  let json: any = null;
+  let json: unknown = null;
   try {
     json = text ? JSON.parse(text) : null;
   } catch {
@@ -72,10 +72,14 @@ export async function upsertHubSpotLead(
   let created = true;
 
   if (create.ok) {
-    contactId = String(create.json.id);
+    const created = create.json as { id?: unknown } | null;
+    if (!created || typeof created.id !== "string") throw new Error(`HubSpot ${create.status}`);
+    contactId = created.id;
   } else if (create.status === 409) {
     // El contacto ya existe: HubSpot devuelve su ID en el mensaje.
-    const match = /Existing ID:\s*(\d+)/.exec(create.json?.message ?? create.text);
+    const conflict = create.json as { message?: unknown } | null;
+    const message = typeof conflict?.message === "string" ? conflict.message : create.text;
+    const match = /Existing ID:\s*(\d+)/.exec(message);
     if (!match) throw new Error(`HubSpot 409 sin ID: ${create.text.slice(0, 300)}`);
     contactId = match[1];
     created = false;
@@ -83,7 +87,11 @@ export async function upsertHubSpotLead(
     const update = await call(`/crm/v3/objects/contacts/${contactId}`, "PATCH", {
       properties: compact({ company: lead.empresa, phone: lead.telefonoE164, website: lead.sitio }),
     });
-    if (!update.ok) console.warn("[lead] HubSpot no actualizó el contacto", update.status);
+    if (!update.ok) console.warn("[lead_delivery]", JSON.stringify({
+      folio: lead.folio,
+      destination: "hubspot_contact_update",
+      error_code: `http_${update.status}`,
+    }));
   } else {
     throw new Error(`HubSpot ${create.status}: ${create.text.slice(0, 500)}`);
   }
@@ -97,7 +105,11 @@ export async function upsertHubSpotLead(
       },
     ],
   });
-  if (!note.ok) console.warn("[lead] HubSpot no creó la nota", note.status, note.text.slice(0, 300));
+  if (!note.ok) console.warn("[lead_delivery]", JSON.stringify({
+    folio: lead.folio,
+    destination: "hubspot_note",
+    error_code: `http_${note.status}`,
+  }));
 
   return { contactId, created };
 }
