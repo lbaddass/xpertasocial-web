@@ -284,7 +284,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "", var
           <div>
             <p className={cls.label}>Tipo de proyecto</p>
             <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-white/15 bg-black/30 px-3">
-              <span className="min-w-0 text-base font-medium text-white">{WEB_PACKAGES[packageIndex].label}<span className="ml-2 text-sm font-normal text-white/60">{WEB_PACKAGES[packageIndex].price}</span></span>
+              <span className="min-w-0 text-base font-medium text-white">{WEB_PACKAGES[packageIndex].label}<span className="ml-2 whitespace-nowrap text-sm font-normal text-white/60">{WEB_PACKAGES[packageIndex].price}</span></span>
               <button type="button" className="min-h-11 shrink-0 px-2 text-base font-medium text-[#c6ff00] underline underline-offset-4" aria-expanded={showServiceOptions} onClick={() => setShowServiceOptions((open) => !open)}>Cambiar</button>
             </div>
             {showServiceOptions ? <div className="mt-2 grid gap-2 sm:grid-cols-2" role="group" aria-label="Opciones de sitio web">

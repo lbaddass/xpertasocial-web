@@ -37,6 +37,11 @@ test.describe("Variantes de campaña en /diagnostico", () => {
     });
   }
 
+  test("el precio del paquete corporativo se mantiene en una sola línea", async ({ page }) => {
+    await page.goto("/diagnostico?servicio=web");
+    await expect(page.getByText("desde $7,500", { exact: true })).toHaveCSS("white-space", "nowrap");
+  });
+
   test("web ofrece sus cinco paquetes con valores internos actuales", async ({ page }) => {
     await page.goto("/diagnostico?servicio=web");
     await page.getByRole("button", { name: "Cambiar" }).click();
