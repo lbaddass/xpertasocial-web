@@ -19,19 +19,18 @@ import { leadWhatsappUrl } from "@/lib/contact/whatsapp";
 import { SuccessPanel } from "./SuccessPanel";
 import { isConfirmedLeadDelivery } from "@/lib/leads/policy";
 
-/* Ajusta estas clases a los tokens de tu proyecto. */
 const ACCENT = "#c6ff00";
 const cls = {
-  card: "relative rounded-2xl border border-cyan-400/15 bg-[#0e1114]/95 p-6 shadow-[0_0_48px_-16px_rgba(34,211,238,0.35)] sm:p-8",
-  label: "mb-2 block font-mono text-[11px] uppercase tracking-[0.18em] text-white/60",
+  card: "relative rounded-2xl border border-white/15 bg-[#0e1114]/95 p-4 shadow-[0_0_40px_-20px_rgba(0,220,238,0.3)] sm:p-6",
+  label: "mb-1.5 block text-base font-medium text-white/85",
   input:
-    "w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-[#c6ff00]/70 focus:ring-2 focus:ring-[#c6ff00]/20 aria-[invalid=true]:border-red-400/70",
-  hint: "mt-1.5 text-xs text-white/45",
-  error: "mt-1.5 text-xs text-red-300",
+    "min-h-12 w-full rounded-md border border-white/15 bg-black/40 px-3 py-2.5 text-base text-white placeholder:text-white/45 outline-none transition focus:border-[#c6ff00]/70 focus:ring-2 focus:ring-[#c6ff00]/20 aria-[invalid=true]:border-red-400/80",
+  hint: "mt-1.5 text-sm leading-5 text-white/70",
+  error: "mt-1.5 text-sm leading-5 text-red-200",
   primary:
-    "inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#c6ff00] px-4 py-3 text-sm font-semibold text-black shadow-[0_0_24px_-6px_rgba(198,255,0,0.7)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c6ff00] disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[#c6ff00] px-4 py-3 text-base font-semibold text-black shadow-[0_0_24px_-6px_rgba(198,255,0,0.42)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c6ff00] disabled:cursor-not-allowed disabled:opacity-60",
   secondary:
-    "inline-flex items-center justify-center rounded-md border border-white/15 px-4 py-3 text-sm text-white/80 transition hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60",
+    "inline-flex min-h-11 items-center justify-center rounded-md border border-white/20 px-4 py-3 text-base text-white/85 transition hover:border-white/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60",
   chipOn: "border-[#c6ff00] bg-[#c6ff00]/10 text-white",
   chipOff: "border-white/10 bg-black/30 text-white/75 hover:border-white/25",
 };
@@ -68,12 +67,28 @@ const EMPTY: Values = {
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-type Props = { defaultServicio?: string; plan?: string };
+export type CampaignVariant = "web" | "seo" | "general";
+type Props = { defaultServicio?: string; plan?: string; variant?: CampaignVariant; ctaLabel?: string };
 
-export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: Props) {
+const WEB_PACKAGES = [
+  { label: "Landing Express", price: "desde $2,000", service: "web" },
+  { label: "Landing Pro", price: "desde $4,000", service: "web" },
+  { label: "Sitio corporativo", price: "desde $7,500", service: "web" },
+  { label: "Tienda Shopify", price: "desde $9,000", service: "ecommerce" },
+  { label: "Aún no lo sé", price: "", service: "no-se" },
+] as const;
+
+export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "", variant = "general", ctaLabel = "Solicitar mi diagnóstico" }: Props) {
+  const requestedPackage = WEB_PACKAGES.find((item) => item.label === planProp);
+  const initialPlan = variant === "web" ? requestedPackage?.label ?? WEB_PACKAGES[2].label : planProp;
   const [step, setStep] = useState<1 | 2>(1);
-  const [values, setValues] = useState<Values>({ ...EMPTY, servicio: defaultServicio });
-  const [plan, setPlan] = useState(planProp);
+  const [values, setValues] = useState<Values>({ ...EMPTY, servicio: requestedPackage?.service ?? defaultServicio });
+  const [packageIndex, setPackageIndex] = useState(() => {
+    const existing = WEB_PACKAGES.findIndex((item) => item.label === initialPlan);
+    return existing >= 0 ? existing : 2;
+  });
+  const [plan, setPlan] = useState(initialPlan);
+  const [showServiceOptions, setShowServiceOptions] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<{ message: string; whatsappUrl?: string } | null>(
     null,
@@ -87,14 +102,12 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
   const headingRef = useRef<HTMLHeadingElement>(null);
   const turnstileRef = useRef<TurnstileInstance>(null);
 
-  // Prellenado desde la URL (?servicio=google-ads&plan=...) sin volver dinámica la página.
+  // Conserva planes antiguos de enlaces internos; el servicio de la variante ya llegó desde servidor.
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search);
-    const s = qs.get("servicio");
     const p = qs.get("plan");
-    if (s && SERVICIOS.some((o) => o.value === s)) setValues((v) => ({ ...v, servicio: s }));
-    if (p) setPlan(p.slice(0, 80));
-  }, []);
+    if (p && !planProp) setPlan(p.slice(0, 80));
+  }, [planProp]);
 
   // Al cambiar de paso, el foco va al encabezado para lectores de pantalla y teclado.
   useEffect(() => {
@@ -102,7 +115,8 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
       firstRender.current = false;
       return;
     }
-    headingRef.current?.focus();
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [step]);
 
   function update<K extends keyof Values>(key: K, value: Values[K]) {
@@ -163,7 +177,10 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
     setFormError(null);
     setPending(true);
     try {
-      const res = await submitLead({ ...values, plan }, token, getAttribution());
+      const interest = variant === "web" && plan ? `Interés: ${plan}` : "";
+      const details = values.mensaje.trim();
+      const message = [interest, details].filter(Boolean).join("\n").slice(0, 600);
+      const res = await submitLead({ ...values, mensaje: message, plan }, token, getAttribution());
       if (res.ok && res.delivered === true && isConfirmedLeadDelivery(res)) {
         if (res.leadId !== "ok") pushDataLayer({
           event: "generate_lead",
@@ -174,6 +191,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
           presupuesto: values.presupuesto,
           canal: values.canal,
         });
+        window.dispatchEvent(new Event("xs-diagnostic-lead-confirmed"));
         setSuccess({ folio: res.folio, whatsappUrl: res.whatsappUrl });
         return;
       }
@@ -208,6 +226,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
         canal={values.canal}
         folio={success.folio}
         whatsappUrl={success.whatsappUrl}
+        simpleConfirmation
       />
     );
   }
@@ -217,8 +236,8 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
   return (
     <form onSubmit={handleSubmit} noValidate className={cls.card} aria-busy={pending}>
       {/* Progreso */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between text-xs text-white/50">
+      <div className="mb-4">
+        <div className="flex items-center justify-between text-sm text-white/70">
           <span>Paso {step} de 2</span>
           <span>{step === 1 ? "Tu proyecto" : "Cómo contactarte"}</span>
         </div>
@@ -231,7 +250,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
         </div>
       </div>
 
-      <h2 ref={headingRef} tabIndex={-1} className="mb-5 text-lg font-semibold text-white outline-none">
+      <h2 ref={headingRef} tabIndex={-1} className="mb-4 scroll-mt-20 text-lg font-semibold text-white outline-none">
         {step === 1 ? "Cuéntanos qué necesitas" : "¿Cómo te contactamos?"}
       </h2>
 
@@ -250,28 +269,37 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
 
       {step === 1 ? (
         <div className="space-y-5">
-          <ChoiceGroup
-            name="servicio"
-            legend="¿Qué necesitas?"
-            options={SERVICIOS}
-            value={values.servicio}
-            onChange={(v) => update("servicio", v)}
-            error={errors.servicio}
-          />
-          {plan ? (
-            <p className="-mt-2 text-xs text-white/55">
-              Plan de interés: <span className="text-white/80">{plan}</span>{" "}
-              <button
-                type="button"
-                className="underline underline-offset-2 hover:text-white"
-                onClick={() => setPlan("")}
-              >
-                Quitar
-              </button>
-            </p>
-          ) : null}
+          {variant === "general" ? (
+            <Field id="f-servicio" label="¿Qué necesitas?" error={errors.servicio}>
+              <select id="f-servicio" value={values.servicio} onChange={(e) => update("servicio", e.target.value)} className={cls.input} aria-invalid={!!errors.servicio}>
+                <option value="">Selecciona una opción</option>
+                {SERVICIOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </Field>
+          ) : variant === "web" ? (
+            <div>
+              <p className={cls.label}>Tipo de proyecto</p>
+              <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-white/15 bg-black/30 px-3">
+                <span className="min-w-0 text-base font-medium text-white">{WEB_PACKAGES[packageIndex].label}<span className="ml-2 text-sm font-normal text-white/60">{WEB_PACKAGES[packageIndex].price}</span></span>
+                <button type="button" className="min-h-11 shrink-0 px-2 text-base font-medium text-[#c6ff00] underline underline-offset-4" aria-expanded={showServiceOptions} onClick={() => setShowServiceOptions((open) => !open)}>Cambiar</button>
+              </div>
+              {showServiceOptions ? <div className="mt-2 grid gap-2 sm:grid-cols-2" role="group" aria-label="Opciones de sitio web">
+                {WEB_PACKAGES.map((item, index) => <button key={item.label} type="button" aria-pressed={index === packageIndex} className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm ${index === packageIndex ? "border-[#c6ff00]/70 bg-[#c6ff00]/10 text-white" : "border-white/15 text-white/80"}`} onClick={() => { setPackageIndex(index); setPlan(item.label); update("servicio", item.service); setShowServiceOptions(false); }}>{item.label}{item.price ? <span className="ml-1 text-white/60">· {item.price} MXN + IVA</span> : null}</button>)}
+              </div> : null}
+            </div>
+          ) : (
+            <div>
+              <p className={cls.label}>Servicio</p>
+              <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-white/15 bg-black/30 px-3">
+                <span className="text-base font-medium text-white">{labelOf(SERVICIOS, values.servicio)}</span>
+                <button type="button" className="min-h-11 shrink-0 px-2 text-base font-medium text-[#c6ff00] underline underline-offset-4" aria-expanded={showServiceOptions} onClick={() => setShowServiceOptions((open) => !open)}>Cambiar</button>
+              </div>
+              {showServiceOptions ? <Field id="f-servicio" label="Elige otro servicio" error={errors.servicio}><select id="f-servicio" value={values.servicio} onChange={(e) => { update("servicio", e.target.value); setShowServiceOptions(false); }} className={cls.input}>{SERVICIOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field> : null}
+            </div>
+          )}
+          {plan && variant !== "web" ? <p className="text-sm text-white/70">Plan de interés: {plan}</p> : null}
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field id="f-nombre" label="Nombre" error={errors.nombre}>
               <input
                 id="f-nombre"
@@ -296,52 +324,19 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
             </Field>
           </div>
 
-          <Field
-            id="f-sitio"
-            label="Sitio web o tienda actual"
-            optional
-            hint="Si ya tienes uno, nos ayuda a preparar el diagnóstico."
-            error={errors.sitio}
-          >
-            <input
-              id="f-sitio"
-              className={cls.input}
-              inputMode="url"
-              autoComplete="url"
-              placeholder="tuempresa.com"
-              value={values.sitio}
-              onChange={(e) => update("sitio", e.target.value)}
-              aria-invalid={!!errors.sitio}
-              aria-describedby={errors.sitio ? "f-sitio-error" : "f-sitio-hint"}
-            />
-          </Field>
-
-          <Field id="f-mensaje" label="Cuéntanos en una línea" optional error={errors.mensaje}>
-            <textarea
-              id="f-mensaje"
-              rows={3}
-              className={`${cls.input} resize-y`}
-              placeholder="Ej.: tengo una constructora y quiero un sitio para recibir cotizaciones"
-              value={values.mensaje}
-              onChange={(e) => update("mensaje", e.target.value)}
-              aria-invalid={!!errors.mensaje}
-              aria-describedby={errors.mensaje ? "f-mensaje-error" : undefined}
-            />
-          </Field>
-
           <button type="submit" className={cls.primary}>
             Continuar
           </button>
         </div>
       ) : (
         <div className="space-y-5">
-          <p className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-xs text-white/60">
+          <p className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-base leading-5 text-white/75">
             {labelOf(SERVICIOS, values.servicio)} para{" "}
             <span className="text-white/85">{values.empresa}</span>.{" "}
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="underline underline-offset-2 hover:text-white"
+            className="inline-flex min-h-11 items-center px-1 underline underline-offset-2 hover:text-white"
             >
               Editar
             </button>
@@ -354,10 +349,13 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
             value={values.canal}
             onChange={(v) => update("canal", v)}
             error={errors.canal}
-            columns="grid-cols-3"
+            columns="grid-cols-2 sm:grid-cols-3"
           />
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="f-telefono" label="WhatsApp o teléfono" optional={!phoneRequired} hint="10 dígitos o incluye la lada." error={errors.telefono}>
+              <input id="f-telefono" type="tel" className={cls.input} autoComplete="tel" inputMode="tel" placeholder="55 1234 5678" value={values.telefono} onChange={(e) => update("telefono", e.target.value)} aria-invalid={!!errors.telefono} aria-describedby={errors.telefono ? "f-telefono-error" : "f-telefono-hint"} />
+            </Field>
             <Field id="f-email" label="Correo" error={errors.email}>
               <input
                 id="f-email"
@@ -372,54 +370,27 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
                 aria-describedby={errors.email ? "f-email-error" : undefined}
               />
             </Field>
-            <Field
-              id="f-telefono"
-              label="WhatsApp o teléfono"
-              optional={!phoneRequired}
-              hint="10 dígitos. Si no es de México, incluye la lada."
-              error={errors.telefono}
-            >
-              <input
-                id="f-telefono"
-                type="tel"
-                className={cls.input}
-                autoComplete="tel"
-                inputMode="tel"
-                placeholder="55 1234 5678"
-                value={values.telefono}
-                onChange={(e) => update("telefono", e.target.value)}
-                aria-invalid={!!errors.telefono}
-                aria-describedby={errors.telefono ? "f-telefono-error" : "f-telefono-hint"}
-              />
-            </Field>
           </div>
 
-          <ChoiceGroup
-            name="presupuesto"
-            legend="Presupuesto aproximado (proyecto o gestión mensual)"
-            options={PRESUPUESTOS}
-            value={values.presupuesto}
-            onChange={(v) => update("presupuesto", v)}
-            error={errors.presupuesto}
-          />
+          <ChoiceGroup name="presupuesto" legend="Inversión aproximada" options={PRESUPUESTOS} value={values.presupuesto} onChange={(v) => update("presupuesto", v)} error={errors.presupuesto} columns="grid-cols-2" />
+          <ChoiceGroup name="urgencia" legend="¿Cuándo quieres empezar?" options={URGENCIAS} value={values.urgencia} onChange={(v) => update("urgencia", v)} error={errors.urgencia} columns="grid-cols-2" />
 
-          <ChoiceGroup
-            name="urgencia"
-            legend="¿Cuándo quieres empezar?"
-            options={URGENCIAS}
-            value={values.urgencia}
-            onChange={(v) => update("urgencia", v)}
-            error={errors.urgencia}
-          />
+          <details className="group rounded-lg border border-white/15 bg-black/20 p-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-base font-medium text-white [&::-webkit-details-marker]:hidden">Agregar detalles (opcional)<span aria-hidden="true" className="text-[#c6ff00]">+</span></summary>
+            <div className="mt-3 space-y-3">
+              <Field id="f-sitio" label="Sitio web o tienda actual" optional hint="Si ya tienes uno, nos ayuda a preparar el diagnóstico." error={errors.sitio}><input id="f-sitio" className={cls.input} inputMode="url" autoComplete="url" placeholder="tuempresa.com" value={values.sitio} onChange={(e) => update("sitio", e.target.value)} aria-invalid={!!errors.sitio} aria-describedby={errors.sitio ? "f-sitio-error" : "f-sitio-hint"} /></Field>
+              <Field id="f-mensaje" label="Cuéntanos más" optional error={errors.mensaje}><textarea id="f-mensaje" rows={3} className={`${cls.input} resize-y`} placeholder="Objetivo, contexto o preguntas" value={values.mensaje} onChange={(e) => update("mensaje", e.target.value)} aria-invalid={!!errors.mensaje} aria-describedby={errors.mensaje ? "f-mensaje-error" : undefined} /></Field>
+            </div>
+          </details>
 
           <div>
-            <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-white/65">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-base leading-6 text-white/80">
               <input
                 id="f-consentimiento"
                 type="checkbox"
                 checked={values.consentimiento}
                 onChange={(e) => update("consentimiento", e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#c6ff00]"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#c6ff00]"
                 aria-invalid={!!errors.consentimiento}
                 aria-describedby={errors.consentimiento ? "f-consentimiento-error" : undefined}
               />
@@ -456,7 +427,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
                     href={formError.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold underline underline-offset-2"
+                    className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
                   >
                     Enviar por WhatsApp
                   </a>
@@ -479,7 +450,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
                   Enviando solicitud…
                 </>
               ) : (
-                "Enviar solicitud"
+                ctaLabel
               )}
             </button>
           </div>
@@ -500,13 +471,13 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
         </div>
       ) : null}
 
-      <p className="mt-4 text-center text-xs leading-5 text-white/45">
-        Respuesta en 1 día hábil. ¿Prefieres hablar ya?{" "}
+      <p className="mt-4 text-center text-base leading-6 text-white/75">
+        Respuesta en 1 día hábil. ¿Prefieres escribirnos?{" "}
         <a
           href={leadWhatsappUrl({ ...values, plan })}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline underline-offset-2 hover:text-white"
+          className="inline-flex min-h-11 items-center px-1 underline underline-offset-2 hover:text-white"
           onClick={() => pushDataLayer({ event: "contact_click", channel: "whatsapp", location: "form" })}
         >
           Escríbenos por WhatsApp
@@ -538,7 +509,7 @@ function Field({
       <label htmlFor={id} className={cls.label}>
         {label}
         {optional ? (
-          <span className="ml-1.5 normal-case tracking-normal text-white/35">(opcional)</span>
+          <span className="ml-1.5 normal-case tracking-normal text-white/65">(opcional)</span>
         ) : null}
       </label>
       {children}
@@ -581,7 +552,7 @@ function ChoiceGroup({
           return (
             <label
               key={o.value}
-              className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-sm transition focus-within:ring-2 focus-within:ring-[#c6ff00]/40 ${
+              className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-md border px-2 py-2.5 text-center text-base leading-tight transition focus-within:ring-2 focus-within:ring-[#c6ff00]/40 ${
                 checked ? cls.chipOn : cls.chipOff
               } ${error && !value ? "border-red-400/50" : ""}`}
             >
