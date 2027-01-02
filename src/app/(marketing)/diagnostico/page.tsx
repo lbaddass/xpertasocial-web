@@ -20,7 +20,7 @@ const variants = {
     title: "Tu página web, lista para recibir cotizaciones",
     subtitle: "Sitio corporativo desde $7,500 MXN + IVA. Entrega estimada: 8 a 12 días hábiles desde que recibimos todos tus materiales.",
     cta: "Solicitar mi cotización",
-    trust: ["Dominio y cuentas a tu nombre", "Precio y alcance por escrito", "Respuesta en 1 día hábil"],
+    trust: ["Dominio y cuentas a tu nombre", "Precio y alcance por escrito", "30 días de garantía sobre defectos · respuesta en 1 día hábil"],
   },
   seo: {
     title: "Haz que tus clientes te encuentren en Google y en la IA",

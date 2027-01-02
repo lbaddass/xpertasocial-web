@@ -29,9 +29,9 @@ test.describe("Variantes de campaña en /diagnostico", () => {
 
       await page.getByLabel("Nombre", { exact: true }).fill("Prueba visual");
       await page.getByLabel("Negocio o empresa").fill("Empresa de prueba");
-      await page.getByRole("button", { name: "Continuar" }).click();
-      await expect(page.getByText("Paso 2 de 2")).toBeVisible();
-      await expect(page.getByText("Agregar detalles (opcional)")).toBeVisible();
+      await expect(page.getByText("¿Por dónde te contactamos? Elige uno")).toBeVisible();
+      await expect(page.locator("#f-telefono")).toBeVisible();
+      await expect(page.getByLabel("Autorizo a XpertaSocial")).toBeVisible();
       await expect(page.getByRole("button", { name: item.cta })).toBeVisible();
       await expect(page).toHaveURL(/servicio=(web|seo)|\/diagnostico$/);
     });
@@ -50,7 +50,7 @@ test.describe("Variantes de campaña en /diagnostico", () => {
 
   test("los errores del paso 1 aparecen junto a los campos y conservan los datos", async ({ page }) => {
     await page.goto("/diagnostico?servicio=web");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Solicitar mi cotización" }).click();
     await expect(page.getByText("Escribe tu nombre.")).toBeVisible();
     await expect(page.getByText("Escribe el nombre de tu negocio.")).toBeVisible();
     await page.getByLabel("Nombre", { exact: true }).fill("Ana Pérez");
@@ -97,9 +97,9 @@ test.describe("Variantes de campaña en /diagnostico", () => {
     await page.goto("/diagnostico?servicio=web");
     await page.getByRole("link", { name: "Solicitar mi cotización" }).click();
     await expect(page.getByText("Paso 1 de 2")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continuar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Solicitar mi cotización" })).toBeVisible();
     await expect.poll(async () => {
-      const button = await page.getByRole("button", { name: "Continuar" }).boundingBox();
+      const button = await page.getByRole("button", { name: "Solicitar mi cotización" }).boundingBox();
       return button ? button.y + button.height : Number.POSITIVE_INFINITY;
     }).toBeLessThanOrEqual(844);
   });
@@ -109,9 +109,6 @@ test.describe("Variantes de campaña en /diagnostico", () => {
 test("WhatsApp cabe en el selector de canal a 390 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/diagnostico?servicio=web");
-  await page.getByLabel("Nombre", { exact: true }).fill("Prueba visual");
-  await page.getByLabel("Negocio o empresa").fill("Empresa de prueba");
-  await page.getByRole("button", { name: "Continuar" }).click();
   const whatsapp = page.getByRole("radio", { name: "WhatsApp" });
   await expect(whatsapp).toBeVisible();
   const right = await whatsapp.evaluate((element) => element.closest("label")?.getBoundingClientRect().right ?? Infinity);

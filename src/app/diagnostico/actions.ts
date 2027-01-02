@@ -2,11 +2,11 @@
 
 import { cookies, headers } from "next/headers";
 import { sendLeadEmails } from "@/lib/contact/email";
-import { upsertHubSpotLead } from "@/lib/contact/hubspot";
+import { attachHubSpotLeadDetails, createDetailsCapability, upsertHubSpotLead } from "@/lib/contact/hubspot";
 import { sendMetaLead } from "@/lib/contact/meta-capi";
 import { toE164 } from "@/lib/contact/phone";
 import { checkRateLimit } from "@/lib/contact/rate-limit";
-import { attributionSchema, collectFieldErrors, leadSchema } from "@/lib/contact/schema";
+import { attributionSchema, collectFieldErrors, leadDetailsSchema, leadSchema } from "@/lib/contact/schema";
 import { verifyTurnstile } from "@/lib/contact/turnstile";
 import type { LeadRecord } from "@/lib/contact/types";
 import { leadWhatsappUrl } from "@/lib/contact/whatsapp";
@@ -14,9 +14,37 @@ import { CONSENT_COOKIE, parseConsent } from "@/lib/marketing-consent";
 import { safeDeliveryErrorCode, sanitizeReferrer } from "@/lib/leads/policy";
 
 export type SubmitLeadResult =
-  | { ok: true; delivered: true; leadId: string; folio: string; whatsappUrl: string }
+  | { ok: true; delivered: true; leadId: string; folio: string; whatsappUrl: string; detailsCapability?: { noteId: string; token: string } }
   | { ok: true; delivered: false }
   | { ok: false; error: string; fieldErrors?: Record<string, string>; whatsappUrl?: string };
+
+export type SaveLeadDetailsResult = { ok: true } | { ok: false; error: string };
+
+function randomCapabilityToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+export async function saveLeadDetails(input: unknown, capability: unknown): Promise<SaveLeadDetailsResult> {
+  const requestHeaders = await headers();
+  const ip = requestHeaders.get("cf-connecting-ip") ?? requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon";
+  if (!(await checkRateLimit(`${ip}:details`))) {
+    return { ok: false, error: "Espera unos minutos antes de volver a guardar los detalles." };
+  }
+  const parsed = leadDetailsSchema.safeParse(input);
+  const value = capability as { noteId?: unknown; token?: unknown } | null;
+  const noteId = typeof value?.noteId === "string" ? value.noteId : "";
+  const token = typeof value?.token === "string" ? value.token : "";
+  if (!parsed.success || !/^\d{1,30}$/.test(noteId) || !/^[a-f0-9]{64}$/.test(token)) {
+    return { ok: false, error: "No pudimos validar el acceso a esos detalles. Puedes continuar por WhatsApp." };
+  }
+  try {
+    await attachHubSpotLeadDetails({ noteId, token, details: parsed.data });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "No se guardaron los detalles. Puedes continuar por WhatsApp." };
+  }
+}
 
 export async function submitLead(
   input: unknown,
@@ -63,7 +91,9 @@ export async function submitLead(
 
   const id = crypto.randomUUID();
   const folio = `XS-${id.slice(0, 6).toUpperCase()}`;
-  const { website: _hp, consentimiento: _c, ...rest } = data;
+  const { website, consentimiento, ...rest } = data;
+  void website;
+  void consentimiento;
 
   const lead: LeadRecord = {
     ...rest,
@@ -114,5 +144,15 @@ export async function submitLead(
     }
   }
 
-  return { ok: true, delivered: true, leadId: id, folio, whatsappUrl };
+  let detailsCapability: { noteId: string; token: string } | undefined;
+  if (crm.status === "fulfilled") {
+    const capabilityToken = randomCapabilityToken();
+    try {
+      const noteId = await createDetailsCapability({ contactId: crm.value.contactId, token: capabilityToken, lead });
+      detailsCapability = { noteId, token: capabilityToken };
+    } catch {
+      console.error("[lead_delivery]", JSON.stringify({ folio, destination: "hubspot_details", error_code: "capability_create_failed" }));
+    }
+  }
+  return { ok: true, delivered: true, leadId: id, folio, whatsappUrl, detailsCapability };
 }

@@ -25,24 +25,28 @@ export async function sendLeadEmails(lead: LeadRecord): Promise<{ confirmOk: boo
   const internal = await resend.emails.send({
     from,
     to,
-    replyTo: lead.email,
+    ...(lead.email ? { replyTo: lead.email } : {}),
     subject: `Nuevo lead ${lead.folio}: ${lead.empresa} (${labelOf(SERVICIOS, lead.servicio)})`,
     react: <LeadNotificationEmail lead={lead} />,
   });
   if (internal.error) throw new Error(`Resend (interno): ${internal.error.message}`);
 
-  const confirm = await resend.emails.send({
-    from,
-    to: [lead.email],
-    replyTo: to[0],
-    subject: "Recibimos tu solicitud de diagnóstico",
-    react: <LeadConfirmationEmail lead={lead} />,
-  });
-  if (confirm.error) console.warn("[lead_delivery]", JSON.stringify({
-    folio: lead.folio,
-    destination: "resend_confirmation",
-    error_code: safeDeliveryErrorCode(confirm.error),
-  }));
+  let confirmError = false;
+  if (lead.email) {
+    const confirm = await resend.emails.send({
+      from,
+      to: [lead.email],
+      replyTo: to[0],
+      subject: "Recibimos tu solicitud de diagnóstico",
+      react: <LeadConfirmationEmail lead={lead} />,
+    });
+    confirmError = Boolean(confirm.error);
+    if (confirm.error) console.warn("[lead_delivery]", JSON.stringify({
+      folio: lead.folio,
+      destination: "resend_confirmation",
+      error_code: safeDeliveryErrorCode(confirm.error),
+    }));
+  }
 
-  return { confirmOk: !confirm.error };
+  return { confirmOk: !confirmError };
 }
