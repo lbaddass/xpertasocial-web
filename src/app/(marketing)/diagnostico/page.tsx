@@ -18,7 +18,7 @@ type PageProps = { searchParams: Promise<{ servicio?: string | string[]; plan?: 
 const variants = {
   web: {
     title: "Tu página web, lista para recibir cotizaciones",
-    subtitle: "Landing pages, sitios y tiendas para empresas en México. Desde $2,000 MXN + IVA.",
+    subtitle: "Sitio corporativo desde $7,500 MXN + IVA. Entrega estimada: 8 a 12 días hábiles desde que recibimos todos tus materiales.",
     cta: "Solicitar mi cotización",
     trust: ["Dominio y cuentas a tu nombre", "Precio y alcance por escrito", "30 días de garantía sobre defectos"],
   },

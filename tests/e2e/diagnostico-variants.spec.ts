@@ -58,7 +58,7 @@ test.describe("Variantes de campaña en /diagnostico", () => {
   });
 
   for (const variant of [
-    { query: "?servicio=web", price: /Desde \$2,000 MXN \+ IVA/, cta: "Solicitar mi cotización" },
+    { query: "?servicio=web", price: /Sitio corporativo desde \$7,500 MXN \+ IVA/, cta: "Solicitar mi cotización" },
     { query: "?servicio=seo", price: /Auditoría SEO técnica desde \$1,500 MXN \+ IVA/, cta: "Solicitar mi diagnóstico SEO" },
   ]) {
     test(`${variant.query} conserva H1, precio y CTA completos a 390 × 660 sin aviso`, async ({ page }) => {
