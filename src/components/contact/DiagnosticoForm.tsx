@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { submitLead } from "@/app/diagnostico/actions";
+import { saveLeadDetails, submitLead } from "@/app/diagnostico/actions";
 import { getAttribution } from "@/lib/contact/attribution";
 import { pushDataLayer } from "@/lib/contact/datalayer";
 import {
@@ -19,19 +19,18 @@ import { leadWhatsappUrl } from "@/lib/contact/whatsapp";
 import { SuccessPanel } from "./SuccessPanel";
 import { isConfirmedLeadDelivery } from "@/lib/leads/policy";
 
-/* Ajusta estas clases a los tokens de tu proyecto. */
 const ACCENT = "#c6ff00";
 const cls = {
-  card: "relative rounded-2xl border border-cyan-400/15 bg-[#0e1114]/95 p-6 shadow-[0_0_48px_-16px_rgba(34,211,238,0.35)] sm:p-8",
-  label: "mb-2 block font-mono text-[11px] uppercase tracking-[0.18em] text-white/60",
+  card: "relative rounded-2xl border border-white/15 bg-[#0e1114]/95 p-4 shadow-[0_0_40px_-20px_rgba(0,220,238,0.3)] sm:p-6",
+  label: "mb-1.5 block text-base font-medium text-white/85",
   input:
-    "w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-[#c6ff00]/70 focus:ring-2 focus:ring-[#c6ff00]/20 aria-[invalid=true]:border-red-400/70",
-  hint: "mt-1.5 text-xs text-white/45",
-  error: "mt-1.5 text-xs text-red-300",
+    "min-h-12 w-full rounded-md border border-white/15 bg-black/40 px-3 py-2.5 text-base text-white placeholder:text-white/45 outline-none transition focus:border-[#c6ff00]/70 focus:ring-2 focus:ring-[#c6ff00]/20 aria-[invalid=true]:border-red-400/80",
+  hint: "mt-1.5 text-sm leading-5 text-white/70",
+  error: "mt-1.5 text-sm leading-5 text-red-200",
   primary:
-    "inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#c6ff00] px-4 py-3 text-sm font-semibold text-black shadow-[0_0_24px_-6px_rgba(198,255,0,0.7)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c6ff00] disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[#c6ff00] px-4 py-3 text-base font-semibold text-black shadow-[0_0_24px_-6px_rgba(198,255,0,0.42)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c6ff00] disabled:cursor-not-allowed disabled:opacity-60",
   secondary:
-    "inline-flex items-center justify-center rounded-md border border-white/15 px-4 py-3 text-sm text-white/80 transition hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60",
+    "inline-flex min-h-11 items-center justify-center rounded-md border border-white/20 px-4 py-3 text-base text-white/85 transition hover:border-white/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60",
   chipOn: "border-[#c6ff00] bg-[#c6ff00]/10 text-white",
   chipOff: "border-white/10 bg-black/30 text-white/75 hover:border-white/25",
 };
@@ -68,42 +67,48 @@ const EMPTY: Values = {
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-type Props = { defaultServicio?: string; plan?: string };
+export type CampaignVariant = "web" | "seo" | "general";
+type Props = { defaultServicio?: string; plan?: string; variant?: CampaignVariant; ctaLabel?: string };
 
-export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: Props) {
-  const [step, setStep] = useState<1 | 2>(1);
-  const [values, setValues] = useState<Values>({ ...EMPTY, servicio: defaultServicio });
-  const [plan, setPlan] = useState(planProp);
+const WEB_PACKAGES = [
+  { label: "Landing Express", price: "desde $2,000", service: "web" },
+  { label: "Landing Pro", price: "desde $4,000", service: "web" },
+  { label: "Sitio corporativo", price: "desde $7,500", service: "web" },
+  { label: "Tienda Shopify", price: "desde $9,000", service: "ecommerce" },
+  { label: "Aún no lo sé", price: "", service: "no-se" },
+] as const;
+
+export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "", variant = "general", ctaLabel = "Solicitar mi diagnóstico" }: Props) {
+  const requestedPackage = WEB_PACKAGES.find((item) => item.label === planProp);
+  const initialPlan = variant === "web" ? requestedPackage?.label ?? WEB_PACKAGES[2].label : planProp;
+  const [values, setValues] = useState<Values>({ ...EMPTY, servicio: requestedPackage?.service ?? defaultServicio });
+  const [packageIndex, setPackageIndex] = useState(() => {
+    const existing = WEB_PACKAGES.findIndex((item) => item.label === initialPlan);
+    return existing >= 0 ? existing : 2;
+  });
+  const [plan, setPlan] = useState(initialPlan);
+  const [showServiceOptions, setShowServiceOptions] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<{ message: string; whatsappUrl?: string } | null>(
     null,
   );
   const [token, setToken] = useState(SITE_KEY ? "" : "dev");
   const [pending, setPending] = useState(false);
-  const [success, setSuccess] = useState<{ folio: string; whatsappUrl: string } | null>(null);
+  const [success, setSuccess] = useState<{ folio: string; whatsappUrl: string; detailsCapability?: { noteId: string; token: string } } | null>(null);
+  const [details, setDetails] = useState({ sitio: "", mensaje: "", presupuesto: "", urgencia: "" });
+  const [detailsPending, setDetailsPending] = useState(false);
+  const [detailsMessage, setDetailsMessage] = useState("");
 
   const started = useRef(false);
-  const firstRender = useRef(true);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const turnstileRef = useRef<TurnstileInstance>(null);
 
-  // Prellenado desde la URL (?servicio=google-ads&plan=...) sin volver dinámica la página.
+  // Conserva planes antiguos de enlaces internos; el servicio de la variante ya llegó desde servidor.
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search);
-    const s = qs.get("servicio");
     const p = qs.get("plan");
-    if (s && SERVICIOS.some((o) => o.value === s)) setValues((v) => ({ ...v, servicio: s }));
-    if (p) setPlan(p.slice(0, 80));
-  }, []);
-
-  // Al cambiar de paso, el foco va al encabezado para lectores de pantalla y teclado.
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    headingRef.current?.focus();
-  }, [step]);
+    if (p && !planProp) setPlan(p.slice(0, 80));
+  }, [planProp]);
 
   function update<K extends keyof Values>(key: K, value: Values[K]) {
     if (!started.current) {
@@ -130,28 +135,14 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
     requestAnimationFrame(() => document.getElementById(`f-${key}`)?.focus());
   }
 
-  function goToStep2() {
+  async function handleSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    if (pending) return;
+
     const e = validate(STEP_FIELDS[1]);
     if (Object.keys(e).length) {
       setErrors(e);
-      focusField(Object.keys(e)[0]);
-      return;
-    }
-    setErrors({});
-    setStep(2);
-    pushDataLayer({ event: "lead_form_step", step: 2, servicio: values.servicio, plan });
-  }
-
-  async function handleSubmit(ev: React.FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
-    if (step === 1) return goToStep2();
-    if (pending) return;
-
-    const e = validate([...STEP_FIELDS[1], ...STEP_FIELDS[2]]);
-    if (Object.keys(e).length) {
-      setErrors(e);
       const first = Object.keys(e)[0];
-      if ((STEP_FIELDS[1] as readonly string[]).includes(first)) setStep(1);
       focusField(first);
       return;
     }
@@ -163,7 +154,10 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
     setFormError(null);
     setPending(true);
     try {
-      const res = await submitLead({ ...values, plan }, token, getAttribution());
+      const interest = variant === "web" && plan ? `Interés: ${plan}` : "";
+      const details = values.mensaje.trim();
+      const message = [interest, details].filter(Boolean).join("\n").slice(0, 600);
+      const res = await submitLead({ ...values, mensaje: message, plan }, token, getAttribution());
       if (res.ok && res.delivered === true && isConfirmedLeadDelivery(res)) {
         if (res.leadId !== "ok") pushDataLayer({
           event: "generate_lead",
@@ -174,7 +168,8 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
           presupuesto: values.presupuesto,
           canal: values.canal,
         });
-        setSuccess({ folio: res.folio, whatsappUrl: res.whatsappUrl });
+        window.dispatchEvent(new Event("xs-diagnostic-lead-confirmed"));
+        setSuccess({ folio: res.folio, whatsappUrl: res.whatsappUrl, detailsCapability: res.detailsCapability });
         return;
       }
       if (res.ok) {
@@ -186,7 +181,7 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
       }
       setErrors(res.fieldErrors ?? {});
       const firstField = res.fieldErrors ? Object.keys(res.fieldErrors)[0] : undefined;
-      if (firstField && (STEP_FIELDS[1] as readonly string[]).includes(firstField)) setStep(1);
+      if (firstField) focusField(firstField);
       setFormError({ message: res.error, whatsappUrl: res.whatsappUrl });
       turnstileRef.current?.reset();
       if (SITE_KEY) setToken("");
@@ -202,13 +197,55 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
 
   if (success) {
     return (
-      <SuccessPanel
-        nombre={values.nombre}
-        email={values.email}
-        canal={values.canal}
-        folio={success.folio}
-        whatsappUrl={success.whatsappUrl}
-      />
+      <div className="space-y-4">
+        <SuccessPanel nombre={values.nombre} email={values.email} canal={values.canal} folio={success.folio} whatsappUrl={success.whatsappUrl} simpleConfirmation />
+        {success.detailsCapability ? <form className={cls.card} onSubmit={async (event) => {
+          event.preventDefault();
+          if (detailsPending) return;
+          setDetailsPending(true);
+          setDetailsMessage("");
+          try {
+            const result = await saveLeadDetails(details, success.detailsCapability);
+            setDetailsMessage(result.ok ? "Guardamos los detalles de tu proyecto." : result.error);
+            if (result.ok) setSuccess((current) => current ? { ...current, detailsCapability: undefined } : current);
+          } catch {
+            setDetailsMessage("No se guardaron los detalles. Puedes continuar por WhatsApp.");
+          } finally {
+            setDetailsPending(false);
+          }
+        }}>
+          <h3 className="text-lg font-semibold text-white">Agrega contexto si quieres</h3>
+          <p className="mt-1 text-sm leading-5 text-white/70">Tu solicitud ya fue recibida. Estos datos son opcionales.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Field id="f-sitio" label="Sitio web o tienda actual" optional>
+              <input id="f-sitio" className={cls.input} inputMode="url" autoComplete="url" placeholder="tuempresa.com" value={details.sitio} onChange={(e) => setDetails((v) => ({ ...v, sitio: e.target.value }))} />
+            </Field>
+            <Field id="f-presupuesto" label="Inversión aproximada" optional>
+              <select id="f-presupuesto" className={cls.input} value={details.presupuesto} onChange={(e) => setDetails((v) => ({ ...v, presupuesto: e.target.value }))}>
+                <option value="">Prefiero definirlo después</option>
+                {PRESUPUESTOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </Field>
+          </div>
+          <div className="mt-3">
+            <Field id="f-urgencia" label="¿Cuándo quieres empezar?" optional>
+              <select id="f-urgencia" className={cls.input} value={details.urgencia} onChange={(e) => setDetails((v) => ({ ...v, urgencia: e.target.value }))}>
+                <option value="">Aún no lo sé</option>
+                {URGENCIAS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </Field>
+          </div>
+          <div className="mt-3">
+            <Field id="f-mensaje" label="Cuéntanos más" optional>
+              <textarea id="f-mensaje" rows={3} className={`${cls.input} resize-y`} placeholder="Objetivo, contexto o preguntas" value={details.mensaje} onChange={(e) => setDetails((v) => ({ ...v, mensaje: e.target.value }))} />
+            </Field>
+          </div>
+          {detailsMessage ? <p role="status" className="mt-3 text-sm text-white/80">{detailsMessage}</p> : null}
+          <button type="submit" disabled={detailsPending} className={`${cls.primary} mt-4`}>{detailsPending ? "Guardando…" : "Guardar detalles"}</button>
+          <button type="button" className={`${cls.secondary} mt-2 w-full`} onClick={() => setSuccess((current) => current ? { ...current, detailsCapability: undefined } : current)}>Terminar sin agregar detalles</button>
+        </form> : null}
+        {!success.detailsCapability && !detailsMessage ? <p className="rounded-lg border border-white/10 p-4 text-sm text-white/70">Puedes ampliar tu solicitud por WhatsApp si lo necesitas.</p> : null}
+      </div>
     );
   }
 
@@ -216,275 +253,69 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
 
   return (
     <form onSubmit={handleSubmit} noValidate className={cls.card} aria-busy={pending}>
-      {/* Progreso */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between text-xs text-white/50">
-          <span>Paso {step} de 2</span>
-          <span>{step === 1 ? "Tu proyecto" : "Cómo contactarte"}</span>
+      {/* El contacto se confirma primero; los detalles quedan para después. */}
+      <div className="mb-4">
+        <div className="flex items-center justify-between text-sm text-white/70">
+          <span>Paso 1 de 2</span>
+          <span>Tu contacto</span>
         </div>
         <div className="mt-2 grid grid-cols-2 gap-1.5" aria-hidden>
           <span className="h-1 rounded-full" style={{ background: ACCENT }} />
-          <span
-            className="h-1 rounded-full transition-colors"
-            style={{ background: step === 2 ? ACCENT : "rgba(255,255,255,0.1)" }}
-          />
+          <span className="h-1 rounded-full bg-white/10" />
         </div>
       </div>
-
-      <h2 ref={headingRef} tabIndex={-1} className="mb-5 text-lg font-semibold text-white outline-none">
-        {step === 1 ? "Cuéntanos qué necesitas" : "¿Cómo te contactamos?"}
-      </h2>
+      <h2 ref={headingRef} tabIndex={-1} className="mb-4 scroll-mt-20 text-lg font-semibold text-white outline-none">¿Cómo te contactamos?</h2>
 
       {/* Honeypot */}
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label htmlFor="f-website">No llenar</label>
-        <input
-          id="f-website"
-          name="website"
-          tabIndex={-1}
-          autoComplete="off"
-          value={values.website}
-          onChange={(e) => update("website", e.target.value)}
-        />
+        <input id="f-website" name="website" tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => update("website", e.target.value)} />
       </div>
 
-      {step === 1 ? (
-        <div className="space-y-5">
-          <ChoiceGroup
-            name="servicio"
-            legend="¿Qué necesitas?"
-            options={SERVICIOS}
-            value={values.servicio}
-            onChange={(v) => update("servicio", v)}
-            error={errors.servicio}
-          />
-          {plan ? (
-            <p className="-mt-2 text-xs text-white/55">
-              Plan de interés: <span className="text-white/80">{plan}</span>{" "}
-              <button
-                type="button"
-                className="underline underline-offset-2 hover:text-white"
-                onClick={() => setPlan("")}
-              >
-                Quitar
-              </button>
-            </p>
-          ) : null}
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field id="f-nombre" label="Nombre" error={errors.nombre}>
-              <input
-                id="f-nombre"
-                className={cls.input}
-                autoComplete="name"
-                value={values.nombre}
-                onChange={(e) => update("nombre", e.target.value)}
-                aria-invalid={!!errors.nombre}
-                aria-describedby={errors.nombre ? "f-nombre-error" : undefined}
-              />
-            </Field>
-            <Field id="f-empresa" label="Negocio o empresa" error={errors.empresa}>
-              <input
-                id="f-empresa"
-                className={cls.input}
-                autoComplete="organization"
-                value={values.empresa}
-                onChange={(e) => update("empresa", e.target.value)}
-                aria-invalid={!!errors.empresa}
-                aria-describedby={errors.empresa ? "f-empresa-error" : undefined}
-              />
-            </Field>
-          </div>
-
-          <Field
-            id="f-sitio"
-            label="Sitio web o tienda actual"
-            optional
-            hint="Si ya tienes uno, nos ayuda a preparar el diagnóstico."
-            error={errors.sitio}
-          >
-            <input
-              id="f-sitio"
-              className={cls.input}
-              inputMode="url"
-              autoComplete="url"
-              placeholder="tuempresa.com"
-              value={values.sitio}
-              onChange={(e) => update("sitio", e.target.value)}
-              aria-invalid={!!errors.sitio}
-              aria-describedby={errors.sitio ? "f-sitio-error" : "f-sitio-hint"}
-            />
+      <div className="space-y-4">
+        {variant === "general" ? (
+          <Field id="f-servicio" label="¿Qué necesitas?" error={errors.servicio}>
+            <select id="f-servicio" value={values.servicio} onChange={(e) => update("servicio", e.target.value)} className={cls.input} aria-invalid={!!errors.servicio}>
+              <option value="">Selecciona una opción</option>
+              {SERVICIOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
           </Field>
-
-          <Field id="f-mensaje" label="Cuéntanos en una línea" optional error={errors.mensaje}>
-            <textarea
-              id="f-mensaje"
-              rows={3}
-              className={`${cls.input} resize-y`}
-              placeholder="Ej.: tengo una constructora y quiero un sitio para recibir cotizaciones"
-              value={values.mensaje}
-              onChange={(e) => update("mensaje", e.target.value)}
-              aria-invalid={!!errors.mensaje}
-              aria-describedby={errors.mensaje ? "f-mensaje-error" : undefined}
-            />
-          </Field>
-
-          <button type="submit" className={cls.primary}>
-            Continuar
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          <p className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-xs text-white/60">
-            {labelOf(SERVICIOS, values.servicio)} para{" "}
-            <span className="text-white/85">{values.empresa}</span>.{" "}
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="underline underline-offset-2 hover:text-white"
-            >
-              Editar
-            </button>
-          </p>
-
-          <ChoiceGroup
-            name="canal"
-            legend="Prefiero que me contacten por"
-            options={CANALES}
-            value={values.canal}
-            onChange={(v) => update("canal", v)}
-            error={errors.canal}
-            columns="grid-cols-3"
-          />
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field id="f-email" label="Correo" error={errors.email}>
-              <input
-                id="f-email"
-                type="email"
-                className={cls.input}
-                autoComplete="email"
-                inputMode="email"
-                placeholder="nombre@empresa.com"
-                value={values.email}
-                onChange={(e) => update("email", e.target.value)}
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? "f-email-error" : undefined}
-              />
-            </Field>
-            <Field
-              id="f-telefono"
-              label="WhatsApp o teléfono"
-              optional={!phoneRequired}
-              hint="10 dígitos. Si no es de México, incluye la lada."
-              error={errors.telefono}
-            >
-              <input
-                id="f-telefono"
-                type="tel"
-                className={cls.input}
-                autoComplete="tel"
-                inputMode="tel"
-                placeholder="55 1234 5678"
-                value={values.telefono}
-                onChange={(e) => update("telefono", e.target.value)}
-                aria-invalid={!!errors.telefono}
-                aria-describedby={errors.telefono ? "f-telefono-error" : "f-telefono-hint"}
-              />
-            </Field>
-          </div>
-
-          <ChoiceGroup
-            name="presupuesto"
-            legend="Presupuesto aproximado (proyecto o gestión mensual)"
-            options={PRESUPUESTOS}
-            value={values.presupuesto}
-            onChange={(v) => update("presupuesto", v)}
-            error={errors.presupuesto}
-          />
-
-          <ChoiceGroup
-            name="urgencia"
-            legend="¿Cuándo quieres empezar?"
-            options={URGENCIAS}
-            value={values.urgencia}
-            onChange={(v) => update("urgencia", v)}
-            error={errors.urgencia}
-          />
-
+        ) : variant === "web" ? (
           <div>
-            <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-white/65">
-              <input
-                id="f-consentimiento"
-                type="checkbox"
-                checked={values.consentimiento}
-                onChange={(e) => update("consentimiento", e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#c6ff00]"
-                aria-invalid={!!errors.consentimiento}
-                aria-describedby={errors.consentimiento ? "f-consentimiento-error" : undefined}
-              />
-              <span>
-                Autorizo a XpertaSocial a usar estos datos para contactarme sobre mi solicitud,
-                según el{" "}
-                <Link
-                  href="/aviso-de-privacidad"
-                  target="_blank"
-                  className="underline underline-offset-2 hover:text-white"
-                >
-                  aviso de privacidad
-                </Link>
-                .
-              </span>
-            </label>
-            {errors.consentimiento ? (
-              <p id="f-consentimiento-error" className={cls.error}>
-                {errors.consentimiento}
-              </p>
-            ) : null}
-          </div>
-
-          {formError ? (
-            <div
-              role="alert"
-              className="rounded-md border border-red-400/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-100"
-            >
-              {formError.message}
-              {formError.whatsappUrl ? (
-                <>
-                  {" "}
-                  <a
-                    href={formError.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold underline underline-offset-2"
-                  >
-                    Enviar por WhatsApp
-                  </a>
-                </>
-              ) : null}
+            <p className={cls.label}>Tipo de proyecto</p>
+            <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-white/15 bg-black/30 px-3">
+              <span className="min-w-0 text-base font-medium text-white">{WEB_PACKAGES[packageIndex].label}<span className="ml-2 whitespace-nowrap text-sm font-normal text-white/60">{WEB_PACKAGES[packageIndex].price}</span></span>
+              <button type="button" className="min-h-11 shrink-0 px-2 text-base font-medium text-[#c6ff00] underline underline-offset-4" aria-expanded={showServiceOptions} onClick={() => setShowServiceOptions((open) => !open)}>Cambiar</button>
             </div>
-          ) : null}
-
-          <div className="flex gap-3">
-            <button type="button" className={cls.secondary} onClick={() => setStep(1)}>
-              Atrás
-            </button>
-            <button type="submit" className={cls.primary} disabled={pending}>
-              {pending ? (
-                <>
-                  <span
-                    aria-hidden
-                    className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black"
-                  />
-                  Enviando solicitud…
-                </>
-              ) : (
-                "Enviar solicitud"
-              )}
-            </button>
+            {showServiceOptions ? <div className="mt-2 grid gap-2 sm:grid-cols-2" role="group" aria-label="Opciones de sitio web">
+              {WEB_PACKAGES.map((item, index) => <button key={item.label} type="button" aria-pressed={index === packageIndex} className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm ${index === packageIndex ? "border-[#c6ff00]/70 bg-[#c6ff00]/10 text-white" : "border-white/15 text-white/80"}`} onClick={() => { setPackageIndex(index); setPlan(item.label); update("servicio", item.service); setShowServiceOptions(false); }}>{item.label}{item.price ? <span className="ml-1 text-white/60">· {item.price} MXN + IVA</span> : null}</button>)}
+            </div> : null}
           </div>
+        ) : (
+          <div>
+            <p className={cls.label}>Servicio</p>
+            <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-white/15 bg-black/30 px-3">
+              <span className="text-base font-medium text-white">{labelOf(SERVICIOS, values.servicio)}</span>
+              <button type="button" className="min-h-11 shrink-0 px-2 text-base font-medium text-[#c6ff00] underline underline-offset-4" aria-expanded={showServiceOptions} onClick={() => setShowServiceOptions((open) => !open)}>Cambiar</button>
+            </div>
+            {showServiceOptions ? <Field id="f-servicio" label="Elige otro servicio" error={errors.servicio}><select id="f-servicio" value={values.servicio} onChange={(e) => { update("servicio", e.target.value); setShowServiceOptions(false); }} className={cls.input}>{SERVICIOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field> : null}
+          </div>
+        )}
+        {plan && variant !== "web" ? <p className="text-sm text-white/70">Plan de interés: {plan}</p> : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id="f-nombre" label="Nombre" error={errors.nombre}><input id="f-nombre" className={cls.input} autoComplete="name" value={values.nombre} onChange={(e) => update("nombre", e.target.value)} aria-invalid={!!errors.nombre} aria-describedby={errors.nombre ? "f-nombre-error" : undefined} /></Field>
+          <Field id="f-empresa" label="Negocio o empresa" error={errors.empresa}><input id="f-empresa" className={cls.input} autoComplete="organization" value={values.empresa} onChange={(e) => update("empresa", e.target.value)} aria-invalid={!!errors.empresa} aria-describedby={errors.empresa ? "f-empresa-error" : undefined} /></Field>
         </div>
-      )}
+        <ChoiceGroup name="canal" legend="¿Por dónde te contactamos? Elige uno" options={CANALES} value={values.canal} onChange={(value) => { update("canal", value); if (value === "correo") update("telefono", ""); else update("email", ""); }} error={errors.canal} columns="grid-cols-3" />
+        {phoneRequired ? <Field id="f-telefono" label={values.canal === "whatsapp" ? "WhatsApp" : "Teléfono"} hint="10 dígitos o incluye la lada." error={errors.telefono}><input id="f-telefono" type="tel" className={cls.input} autoComplete="tel" inputMode="tel" placeholder="55 1234 5678" value={values.telefono} onChange={(e) => update("telefono", e.target.value)} aria-invalid={!!errors.telefono} aria-describedby={errors.telefono ? "f-telefono-error" : "f-telefono-hint"} /></Field> : <Field id="f-email" label="Correo" error={errors.email}><input id="f-email" type="email" className={cls.input} autoComplete="email" inputMode="email" placeholder="nombre@empresa.com" value={values.email} onChange={(e) => update("email", e.target.value)} aria-invalid={!!errors.email} aria-describedby={errors.email ? "f-email-error" : undefined} /></Field>}
+        <div>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-base leading-6 text-white/80"><input id="f-consentimiento" type="checkbox" checked={values.consentimiento} onChange={(e) => update("consentimiento", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#c6ff00]" aria-invalid={!!errors.consentimiento} aria-describedby={errors.consentimiento ? "f-consentimiento-error" : undefined} /><span>Autorizo a XpertaSocial a usar estos datos para contactarme sobre mi solicitud, según el <Link href="/aviso-de-privacidad" target="_blank" className="underline underline-offset-2 hover:text-white">aviso de privacidad</Link>.</span></label>
+          {errors.consentimiento ? <p id="f-consentimiento-error" className={cls.error}>{errors.consentimiento}</p> : null}
+        </div>
+        {formError ? <div role="alert" className="rounded-md border border-red-400/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-100">{formError.message}{formError.whatsappUrl ? <> {" "}<a href={formError.whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Enviar por WhatsApp</a></> : null}</div> : null}
+        <button type="submit" className={cls.primary} disabled={pending}>{pending ? "Enviando solicitud…" : ctaLabel}</button>
+      </div>
 
       {/* Turnstile en modo "solo si hace falta": casi nadie ve un reto. */}
       {SITE_KEY ? (
@@ -500,13 +331,13 @@ export function DiagnosticoForm({ defaultServicio = "", plan: planProp = "" }: P
         </div>
       ) : null}
 
-      <p className="mt-4 text-center text-xs leading-5 text-white/45">
-        Respuesta en 1 día hábil. ¿Prefieres hablar ya?{" "}
+      <p className="mt-4 text-center text-base leading-6 text-white/75">
+        Respuesta en 1 día hábil. ¿Prefieres escribirnos?{" "}
         <a
           href={leadWhatsappUrl({ ...values, plan })}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline underline-offset-2 hover:text-white"
+          className="inline-flex min-h-11 items-center px-1 underline underline-offset-2 hover:text-white"
           onClick={() => pushDataLayer({ event: "contact_click", channel: "whatsapp", location: "form" })}
         >
           Escríbenos por WhatsApp
@@ -538,7 +369,7 @@ function Field({
       <label htmlFor={id} className={cls.label}>
         {label}
         {optional ? (
-          <span className="ml-1.5 normal-case tracking-normal text-white/35">(opcional)</span>
+          <span className="ml-1.5 normal-case tracking-normal text-white/65">(opcional)</span>
         ) : null}
       </label>
       {children}
@@ -581,7 +412,7 @@ function ChoiceGroup({
           return (
             <label
               key={o.value}
-              className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-sm transition focus-within:ring-2 focus-within:ring-[#c6ff00]/40 ${
+              className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-md border px-2 py-2.5 text-center text-base leading-tight transition focus-within:ring-2 focus-within:ring-[#c6ff00]/40 ${
                 checked ? cls.chipOn : cls.chipOff
               } ${error && !value ? "border-red-400/50" : ""}`}
             >

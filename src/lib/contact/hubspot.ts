@@ -113,3 +113,75 @@ export async function upsertHubSpotLead(
 
   return { contactId, created };
 }
+
+const DETAILS_MARKER = /XS_DETAILS_V1\|([a-f0-9]{64})\|(\d{13})/;
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function constantTimeHexEqual(left: string, right: string): boolean {
+  if (!/^[a-f0-9]{64}$/.test(left) || !/^[a-f0-9]{64}$/.test(right)) return false;
+  let difference = 0;
+  for (let i = 0; i < left.length; i += 1) difference |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return difference === 0;
+}
+
+/** Conserva el hash del permiso temporal en HubSpot; el valor claro vuelve al navegador. */
+export async function createDetailsCapability(input: {
+  contactId: string;
+  token: string;
+  lead: LeadRecord;
+}): Promise<string> {
+  const tokenHash = await sha256Hex(input.token);
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+  const note = await call("/crm/v3/objects/notes", "POST", {
+    properties: {
+      hs_timestamp: new Date().toISOString(),
+      hs_note_body: `<p>Permiso temporal de detalles para ${esc(input.lead.folio)}.</p><p>XS_DETAILS_V1|${tokenHash}|${expiresAt}</p>`,
+    },
+    associations: [{
+      to: { id: input.contactId },
+      types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: NOTE_TO_CONTACT }],
+    }],
+  });
+  if (!note.ok) throw new Error(`HubSpot note ${note.status}`);
+  const result = note.json as { id?: unknown } | null;
+  if (typeof result?.id !== "string") throw new Error("HubSpot note sin ID");
+  return result.id;
+}
+
+/** Valida la capacidad temporal guardada en HubSpot y anexa los detalles al mismo lead. */
+export async function attachHubSpotLeadDetails(input: {
+  noteId: string;
+  token: string;
+  details: { sitio: string; mensaje: string; presupuesto: string; urgencia: string };
+}): Promise<void> {
+  if (!/^\d{1,30}$/.test(input.noteId)) throw new Error("Capacidad inválida");
+  const auth = { Authorization: `Bearer ${process.env.HUBSPOT_PRIVATE_APP_TOKEN ?? ""}` };
+  const fetched = await fetch(`${BASE}/crm/v3/objects/notes/${input.noteId}?properties=hs_note_body`, { headers: auth, cache: "no-store" });
+  if (!fetched.ok) throw new Error(`HubSpot note ${fetched.status}`);
+  const data = (await fetched.json()) as { properties?: { hs_note_body?: unknown } };
+  const body = typeof data.properties?.hs_note_body === "string" ? data.properties.hs_note_body : "";
+  const match = DETAILS_MARKER.exec(body);
+  if (!match || Number(match[2]) < Date.now()) throw new Error("Capacidad inválida o vencida");
+  const actual = await sha256Hex(input.token);
+  if (!constantTimeHexEqual(actual, match[1])) throw new Error("Capacidad inválida");
+
+  const rows = [
+    ["Sitio actual", input.details.sitio],
+    ["Inversión aproximada", input.details.presupuesto],
+    ["Cuándo empezar", input.details.urgencia],
+    ["Detalles", input.details.mensaje],
+  ].filter(([, value]) => value);
+  const extra = rows.map(([label, value]) => `<strong>${esc(label)}:</strong> ${esc(value)}<br>`).join("");
+  const consumedBody = body.replace(DETAILS_MARKER, "XS_DETAILS_USED");
+  const updated = await fetch(`${BASE}/crm/v3/objects/notes/${input.noteId}`, {
+    method: "PATCH",
+    headers: { ...auth, "Content-Type": "application/json" },
+    body: JSON.stringify({ properties: { hs_note_body: `${consumedBody}<p><strong>Detalles adicionales</strong><br>${extra}</p>` } }),
+    cache: "no-store",
+  });
+  if (!updated.ok) throw new Error(`HubSpot note ${updated.status}`);
+}

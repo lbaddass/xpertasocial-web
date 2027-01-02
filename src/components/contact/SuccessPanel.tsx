@@ -17,9 +17,10 @@ type Props = {
   canal: string;
   folio: string;
   whatsappUrl: string;
+  simpleConfirmation?: boolean;
 };
 
-export function SuccessPanel({ nombre, email, canal, folio, whatsappUrl }: Props) {
+export function SuccessPanel({ nombre, email, canal, folio, whatsappUrl, simpleConfirmation = false }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [primerNombre] = nombre.trim().split(/\s+/);
   const calUrl = CAL_URL
@@ -46,15 +47,15 @@ export function SuccessPanel({ nombre, email, canal, folio, whatsappUrl }: Props
       </span>
 
       <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-white outline-none">
-        Listo, {primerNombre}. Recibimos tu solicitud.
+        {simpleConfirmation ? "Recibimos tu solicitud. Te contactaremos en 1 día hábil." : `Listo, ${primerNombre}. Recibimos tu solicitud.`}
       </h2>
-      <p className="mt-3 text-sm leading-6 text-white/70">
+      {!simpleConfirmation ? <p className="mt-3 text-sm leading-6 text-white/70">
         Te contactamos {canalTexto[canal] ?? ""} en máximo 1 día hábil y enviamos una copia a{" "}
         <span className="text-white">{email}</span>. Tu folio es{" "}
         <span className="font-mono text-white">{folio}</span>.
-      </p>
+      </p> : null}
 
-      <p className="mt-6 text-sm text-white/60">Si quieres adelantarte:</p>
+      {!simpleConfirmation ? <p className="mt-6 text-sm text-white/60">Si quieres adelantarte:</p> : null}
       <div className={`mt-3 grid gap-2 ${calUrl ? "sm:grid-cols-2" : ""}`}>
         {calUrl ? (
           <a

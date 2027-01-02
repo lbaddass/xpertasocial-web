@@ -80,10 +80,10 @@ test.describe("Formulario de diagnóstico", () => {
   test("envío inválido muestra errores y no envía", async ({ page }) => {
     const postRequests: string[] = [];
     page.on("request", (r) => {
-      if (r.method() === "POST") postRequests.push(r.url());
+      if (r.method() === "POST" && !r.url().endsWith("/api/auth/_log")) postRequests.push(r.url());
     });
     await page.goto("/diagnostico");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Solicitar mi diagnóstico" }).click();
     await expect(page.getByText("Elige qué necesitas.")).toBeVisible();
     await expect(page.getByText("Escribe tu nombre.")).toBeVisible();
     await expect(page.getByText("Escribe el nombre de tu negocio.")).toBeVisible();

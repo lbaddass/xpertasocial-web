@@ -24,10 +24,12 @@ export const leadSchema = z
       .trim()
       .toLowerCase()
       .max(160, "Máximo 160 caracteres.")
-      .email("Escribe un correo válido, por ejemplo nombre@empresa.com."),
+      .email("Escribe un correo válido, por ejemplo nombre@empresa.com.")
+      .or(z.literal(""))
+      .default(""),
     telefono: optionalText(25),
-    presupuesto: oneOf(PRESUPUESTOS, "Elige un rango aproximado."),
-    urgencia: oneOf(URGENCIAS, "Elige cuándo quieres empezar."),
+    presupuesto: z.union([oneOf(PRESUPUESTOS, "Elige un rango aproximado."), z.literal("")]).default(""),
+    urgencia: z.union([oneOf(URGENCIAS, "Elige cuándo quieres empezar."), z.literal("")]).default(""),
     canal: oneOf(CANALES, "Elige cómo prefieres que te contactemos."),
     plan: z.string().trim().max(80).default(""),
     consentimiento: z
@@ -39,6 +41,12 @@ export const leadSchema = z
   .superRefine((d, ctx) => {
     const n = phoneDigits(d.telefono).length;
     const needsPhone = d.canal === "whatsapp" || d.canal === "llamada";
+    if (d.canal === "correo" && !d.email) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: "Escribe el correo donde te contactamos." });
+    }
+    if (d.canal !== "correo" && d.email && !z.string().email().safeParse(d.email).success) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: "Escribe un correo válido." });
+    }
     if (needsPhone && n === 0) {
       ctx.addIssue({
         code: "custom",
@@ -57,6 +65,14 @@ export const leadSchema = z
 export type LeadInput = z.input<typeof leadSchema>;
 export type LeadData = z.output<typeof leadSchema>;
 
+export const leadDetailsSchema = z.object({
+  sitio: optionalText(200),
+  mensaje: optionalText(600),
+  presupuesto: z.union([oneOf(PRESUPUESTOS, "Elige un rango aproximado."), z.literal("")]).default(""),
+  urgencia: z.union([oneOf(URGENCIAS, "Elige cuándo empezar."), z.literal("")]).default(""),
+});
+export type LeadDetails = z.output<typeof leadDetailsSchema>;
+
 const attr = z.string().max(300).optional();
 export const attributionSchema = z.object({
   utm_source: attr,
@@ -74,8 +90,8 @@ export const attributionSchema = z.object({
 export type Attribution = z.infer<typeof attributionSchema>;
 
 export const STEP_FIELDS = {
-  1: ["servicio", "nombre", "empresa", "sitio", "mensaje"],
-  2: ["email", "telefono", "presupuesto", "urgencia", "canal", "consentimiento"],
+  1: ["servicio", "nombre", "empresa", "canal", "email", "telefono", "consentimiento"],
+  2: ["sitio", "mensaje", "presupuesto", "urgencia"],
 } as const;
 
 /** Primer mensaje de error por campo. Funciona con Zod 3 y Zod 4. */

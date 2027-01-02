@@ -1,87 +1,100 @@
 import type { Metadata } from "next";
-import { Clock, Mail, MessageCircle, Phone, ShieldCheck } from "lucide-react";
-import { entryDiagnostics } from "@/config/catalog";
+import { CampaignHeroCTA } from "@/components/contact/CampaignHeroCTA";
+import { ArrowRight, Check } from "lucide-react";
+import { DiagnosticoForm, type CampaignVariant } from "@/components/contact/DiagnosticoForm";
+import { MeasurementConsent } from "@/components/MeasurementConsent";
+import { WhatsAppLink } from "@/components/site/ContactLinks";
+import { Container } from "@/components/site/ui";
 import { site } from "@/config/site";
-import { PhoneLink, WhatsAppLink } from "@/components/site/ContactLinks";
-import { DiagnosticoForm } from "@/components/contact/DiagnosticoForm";
-import { buttonStyles, Container, Eyebrow, FeatureList, Glow, PriceTag } from "@/components/site/ui";
 
 export const metadata: Metadata = {
-  title: "Solicita un diagnóstico",
-  description:
-    "Cuéntanos qué necesitas: sitio web, tienda, Google Ads, Amazon Ads o SEO. Te respondemos en un día hábil con una recomendación de por dónde empezar.",
+  title: "Solicita tu diagnóstico",
+  description: "Cuéntanos qué necesitas y te recomendamos por dónde empezar. Respondemos en 1 día hábil.",
   alternates: { canonical: "/diagnostico" },
 };
 
-const reassurance = [
-  { icon: Clock, text: "Respuesta en 1 día hábil" },
-  { icon: ShieldCheck, text: "Sin compromiso de contratación" },
-  { icon: MessageCircle, text: "Un solo contacto que conoce tu cuenta" },
-];
+type PageProps = { searchParams: Promise<{ servicio?: string | string[]; plan?: string | string[] }> };
 
-export default function DiagnosticoPage() {
-  const call = entryDiagnostics[0];
+const variants = {
+  web: {
+    title: "Tu página web, lista para recibir cotizaciones",
+    subtitle: "Sitio corporativo desde $7,500 MXN + IVA. Entrega estimada: 8 a 12 días hábiles desde que recibimos todos tus materiales.",
+    cta: "Solicitar mi cotización",
+    trust: ["Dominio y cuentas a tu nombre", "Precio y alcance por escrito", "30 días de garantía sobre defectos · respuesta en 1 día hábil"],
+  },
+  seo: {
+    title: "Haz que tus clientes te encuentren en Google y en la IA",
+    subtitle: "Auditoría SEO técnica desde $1,500 MXN + IVA. Gestión mensual desde $4,000 MXN + IVA.",
+    cta: "Solicitar mi diagnóstico SEO",
+    trust: ["Cuentas a tu nombre", "Alcance por escrito", "Respuesta en 1 día hábil"],
+  },
+  general: {
+    title: "Web, publicidad y medición conectadas para vender más",
+    subtitle: "Cuéntanos tu caso y te recomendamos por dónde empezar. Llamada de 30 minutos sin costo.",
+    cta: "Solicitar mi diagnóstico",
+    trust: [] as string[],
+  },
+} satisfies Record<CampaignVariant, { title: string; subtitle: string; cta: string; trust: string[] }>;
+
+export default async function DiagnosticoPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const requestedService = Array.isArray(params.servicio) ? params.servicio[0] : params.servicio;
+  const requestedPlan = Array.isArray(params.plan) ? params.plan[0] : params.plan;
+  const variant: CampaignVariant = requestedService === "web" || requestedService === "seo" ? requestedService : "general";
+  const content = variants[variant];
+  const defaultServicio = variant === "seo" ? "seo" : variant === "web" ? "web" : "";
+  const plan = requestedPlan?.slice(0, 80) ?? "";
+
   return (
-    <section className="relative overflow-hidden" aria-labelledby="diag-titulo">
-      <Glow />
-      <Container className="relative grid gap-10 py-14 sm:py-20 lg:grid-cols-[1fr_1.5fr] lg:items-start">
-        <div>
-          <Eyebrow>Diagnóstico</Eyebrow>
-          <h1 id="diag-titulo" className="mt-5 text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
-            Empecemos por <span className="text-neonBlue">revisar lo que ya tienes.</span>
-          </h1>
-          <p className="mt-5 text-lg font-light leading-relaxed text-white/75">
-            Completa el formulario y te contactamos para agendar una llamada de diagnóstico sin costo. Te decimos por dónde empezar, aunque
-            decidas hacerlo por tu cuenta.
-          </p>
-          <ul className="mt-8 space-y-3">
-            {reassurance.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-white/80">
-                <Icon aria-hidden="true" size={18} className="text-neonBlue" />
-                {text}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div id="formulario" className="scroll-mt-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <div id="audit" className="scroll-mt-24" />
-          <h2 className="sr-only">Formulario de diagnóstico</h2>
-          <DiagnosticoForm />
-        </div>
-
-        <div>
-          <div className="rounded-lg border border-white/10 bg-panel p-6">
-            <h2 className="font-mono text-xs uppercase tracking-[0.25em] text-neonBlue">{call.name}</h2>
-            <div className="mt-3">
-              <PriceTag price={call.price} />
-            </div>
-            <p className="mt-1 text-sm text-white/55">{call.note}</p>
-            {call.features ? <FeatureList items={call.features} /> : null}
+    <>
+      <MeasurementConsent inline />
+      <section aria-labelledby="diag-titulo" className="relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[32rem] bg-[radial-gradient(ellipse_at_75%_10%,rgba(0,220,238,0.11),transparent_48%)]" />
+        <Container className="relative grid gap-8 py-7 sm:py-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-12 lg:py-14">
+          <div className="max-w-2xl">
+            <h1 id="diag-titulo" className="max-w-[18ch] text-[clamp(2rem,8.1vw,3.7rem)] font-bold leading-[1.04] tracking-[-0.045em] text-white">
+              {content.title}
+            </h1>
+            <p className="mt-3 max-w-[58ch] text-base leading-6 text-white/75 sm:mt-4 sm:text-lg sm:leading-7">
+              {content.subtitle}
+            </p>
+            {content.trust.length > 0 ? (
+              <ul className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+                {content.trust.map((item) => (
+                  <li key={item} className="flex min-h-6 items-center gap-2 text-base text-white/80">
+                    <Check aria-hidden="true" size={16} className="shrink-0 text-[#c6ff00]" />{item}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <CampaignHeroCTA href="#formulario">
+              {content.cta}<ArrowRight aria-hidden="true" size={18} />
+            </CampaignHeroCTA>
           </div>
 
-          <div className="mt-6 rounded-lg border border-neonLime/25 bg-panel p-6">
-            <h2 className="font-bold text-white">¿Prefieres hablar ya?</h2>
-            <WhatsAppLink placement="diagnostico_aside" className={`${buttonStyles.whatsapp} mt-4 w-full`}>
-              Escríbenos por WhatsApp
-            </WhatsAppLink>
-            <ul className="mt-4 space-y-2 text-sm text-white/70">
-              <li className="flex items-center gap-2">
-                <Phone aria-hidden="true" size={15} className="text-neonBlue" />
-                <PhoneLink placement="diagnostico_aside" className="hover:text-neonBlue" />
-              </li>
-              {site.email ? (
-                <li className="flex items-center gap-2">
-                  <Mail aria-hidden="true" size={15} className="text-neonBlue" />
-                  <a href={`mailto:${site.email}`} className="hover:text-neonBlue">
-                    {site.email}
-                  </a>
-                </li>
-              ) : null}
-            </ul>
+          <div id="formulario" className="scroll-mt-20 sm:scroll-mt-24">
+            <h2 className="sr-only">Formulario de diagnóstico</h2>
+            <DiagnosticoForm variant={variant} defaultServicio={defaultServicio} plan={plan} ctaLabel={content.cta} />
           </div>
-        </div>
-      </Container>
-    </section>
+        </Container>
+      </section>
+
+      <section aria-labelledby="web-incluye" className="border-t border-white/10 bg-black/20">
+        <Container className="grid gap-6 py-8 sm:grid-cols-2 lg:grid-cols-3">
+          {variant === "web" ? (
+            <>
+              <div><h2 id="web-incluye" className="text-base font-semibold text-white">Qué incluye</h2><p className="mt-2 text-base leading-6 text-white/75">Diseño y desarrollo según el alcance acordado, adaptable a móvil y escritorio, con formularios para recibir solicitudes.</p></div>
+              <div><h2 className="text-base font-semibold text-white">Qué no incluye</h2><p className="mt-2 text-base leading-6 text-white/75">Dominio, hosting, licencias, fotografía e inversión publicitaria.</p></div>
+              <div><h2 className="text-base font-semibold text-white">Forma de trabajo</h2><p className="mt-2 text-base leading-6 text-white/75">50 % de anticipo y 50 % a la entrega. Incluye 2 rondas de ajustes. El sitio corporativo se estima en 8 a 12 días hábiles desde que recibimos todos tus materiales. $7,500 MXN corresponde al sitio corporativo.</p></div>
+            </>
+          ) : variant === "seo" ? (
+            <div className="sm:col-span-2 lg:col-span-3"><h2 id="web-incluye" className="text-base font-semibold text-white">Auditoría y gestión con alcance claro</h2><p className="mt-2 max-w-3xl text-base leading-6 text-white/75">La auditoría prioriza hallazgos técnicos y oportunidades de mejora. La gestión se define por escrito según tu sitio y objetivos; no prometemos posiciones ni resultados específicos.</p></div>
+          ) : (
+            <div className="sm:col-span-2 lg:col-span-3"><h2 id="web-incluye" className="text-base font-semibold text-white">Te orientamos antes de proponer</h2><p className="mt-2 max-w-3xl text-base leading-6 text-white/75">Revisamos tu objetivo, operación y punto de partida para recomendarte un siguiente paso con alcance claro.</p></div>
+          )}
+          <p className="text-base text-white/75 sm:col-span-2 lg:col-span-3">¿Prefieres escribirnos? <WhatsAppLink placement="diagnostico_form" className="min-h-11 inline-flex items-center font-medium text-[#c6ff00] underline underline-offset-4">Habla con nosotros por WhatsApp</WhatsAppLink> · <a className="underline underline-offset-4" href={`mailto:${site.email}`}>{site.email}</a></p>
+        </Container>
+      </section>
+    </>
   );
 }
